@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import { StockFilter, type StockPeriod } from "@/components/stock/stock-filter";
 import { StockHistoryTable } from "@/components/stock/stock-history-table";
 import { ProductPagination } from "@/components/products/product-pagination";
-import { useStockMovements } from "@/hooks/use-stock";
-import { useProducts } from "@/hooks/use-products";
+import { useStockMovements, useStockProducts } from "@/hooks/use-stock";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getPeriodRange } from "@/lib/services/sales-service";
 import { cn } from "@/lib/utils";
@@ -26,7 +25,7 @@ export default function StockHistoryPage() {
     };
   }, []);
 
-  const { data: products } = useProducts();
+  const { data: products } = useStockProducts();
 
   const [period, setPeriod] = useState<StockPeriod>("thisMonth");
   const [customRange, setCustomRange] = useState(() => getPeriodRange("thisMonth"));

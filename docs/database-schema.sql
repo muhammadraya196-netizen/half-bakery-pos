@@ -491,9 +491,7 @@ CREATE TABLE stock_movements (
   CONSTRAINT stock_movements_reason_required_check CHECK (
     movement_type = 'in' OR reason IS NOT NULL
   ),
-  CONSTRAINT stock_movements_supplier_required_check CHECK (
-    movement_type = 'out' OR supplier_id IS NOT NULL
-  ),
+  -- Supplier opsional untuk stok masuk (UI tidak mewajibkan supplier).
   CONSTRAINT stock_movements_supplier_pair_check CHECK (
     (supplier_id IS NULL AND supplier_name IS NULL)
     OR
@@ -636,14 +634,6 @@ INSERT INTO categories (id, name, sort_order) VALUES
   ('cookies', 'Cookies', 4),
   ('dessert', 'Dessert', 5),
   ('coffee-drink', 'Coffee & Drink', 6);
-
-INSERT INTO suppliers (id, name) VALUES
-  ('sup-tepung-makmur', 'Supplier Tepung Makmur'),
-  ('sup-mentega-sejahtera', 'CV Mentega Sejahtera'),
-  ('sup-coklat-nusantara', 'Coklat Nusantara'),
-  ('sup-dairy-fresh', 'Dairy Fresh Makassar'),
-  ('sup-bahan-kue-sentral', 'Toko Bahan Kue Sentral'),
-  ('sup-kopi-arabika', 'Distributor Kopi Arabika');
 
 INSERT INTO units (code) VALUES
   ('pcs'),

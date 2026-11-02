@@ -3,6 +3,7 @@ import type { StockOutReason } from "@/types";
 /** Ambang batas status stok (dipakai bila produk tidak punya minStock sendiri). */
 export const DEFAULT_MIN_STOCK = 10;
 
+/** Nama supplier yang dikenali API stok (`supplier` pada POST /api/stock). */
 export const SUPPLIERS = [
   "Supplier Tepung Makmur",
   "CV Mentega Sejahtera",

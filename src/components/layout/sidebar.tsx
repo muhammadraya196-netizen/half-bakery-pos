@@ -11,17 +11,22 @@ import {
   Settings,
   ExternalLink,
   Boxes,
-  PackagePlus,
-  PackageMinus,
+  PackageX,
+  ClipboardList,
   History,
   ChevronDown,
   Users,
-  UserPlus,
   List,
+  Store,
+  PackagePlus,
+  Warehouse,
+  Inbox,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useCartStore } from "@/stores/cart-store";
+import { usePromoStore } from "@/stores/promo-store";
 
 interface NavLeaf {
   href: string;
@@ -40,7 +45,7 @@ const navItems: NavLeaf[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/pos", label: "Kasir (POS)", icon: ShoppingCart },
   { href: "/products", label: "Produk", icon: Package },
-  { href: "/orders", label: "Daftar Penjualan", icon: Receipt },
+  { href: "/orders", label: "Order", icon: Receipt },
 ];
 
 const stockGroup: NavGroup = {
@@ -49,8 +54,13 @@ const stockGroup: NavGroup = {
   basePath: "/stock",
   children: [
     { href: "/stock", label: "Dashboard Stok", icon: Boxes },
-    { href: "/stock/in", label: "Stok Masuk", icon: PackagePlus },
-    { href: "/stock/out", label: "Stok Keluar", icon: PackageMinus },
+    { href: "/stock/store", label: "Stok Toko", icon: Store },
+    { href: "/stock/requests", label: "Request Stok", icon: PackagePlus },
+    { href: "/stock/warehouse", label: "Stok Gudang", icon: Warehouse },
+    { href: "/stock/warehouse/requests", label: "Request dari Toko", icon: Inbox },
+    { href: "/stock/warehouse/recap", label: "Rekap Stok Gudang", icon: ClipboardList },
+    { href: "/stock/out", label: "Stok Rusak", icon: PackageX },
+    { href: "/stock/recap", label: "Rekap Stok", icon: ClipboardList },
     { href: "/stock/history", label: "Riwayat Pergerakan Stok", icon: History },
   ],
 };
@@ -61,7 +71,6 @@ const userGroup: NavGroup = {
   basePath: "/users",
   children: [
     { href: "/users", label: "Daftar User", icon: List },
-    { href: "/users/new", label: "Tambah User", icon: UserPlus },
   ],
 };
 
@@ -73,16 +82,47 @@ const settingsItem: NavLeaf = {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { canViewUsers, canMutateUsers } = usePermissions();
+  const clearCart = useCartStore((state) => state.clearCart);
+  const clearPromo = usePromoStore((state) => state.clearPromo);
+  const {
+    canViewUsers,
+    canViewStoreStock,
+    canRequestStock,
+    canManageStoreStock,
+    canViewWarehouse,
+    canReviewWarehouseRequests,
+    canAccessPos,
+    canAccessOrders,
+    canAccessProducts,
+    canAccessDashboard,
+    canAccessSettings,
+    canAccessStockDamage,
+  } = usePermissions();
   const stockActive = pathname.startsWith(stockGroup.basePath);
   const userActive = pathname.startsWith(userGroup.basePath);
   const [stockOpen, setStockOpen] = useState(stockActive);
   const [userOpen, setUserOpen] = useState(userActive);
 
-  // Cashier tidak dapat melihat submenu "Tambah User".
-  const userChildren = canMutateUsers
-    ? userGroup.children
-    : userGroup.children.filter((c) => c.href !== "/users/new");
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.href === "/dashboard") return canAccessDashboard;
+    if (item.href === "/pos") return canAccessPos;
+    if (item.href === "/products") return canAccessProducts;
+    if (item.href === "/orders") return canAccessOrders;
+    return true;
+  });
+
+  const visibleStockChildren = stockGroup.children.filter((child) => {
+    if (child.href === "/stock/store") return canViewStoreStock;
+    if (child.href === "/stock/requests") return canRequestStock;
+    if (child.href === "/stock/warehouse") return canViewWarehouse;
+    if (child.href === "/stock/warehouse/requests") return canReviewWarehouseRequests || canViewWarehouse;
+    if (child.href === "/stock/warehouse/recap") return canViewWarehouse;
+    if (child.href === "/stock/out") return canAccessStockDamage;
+    if (child.href === "/stock" || child.href === "/stock/recap" || child.href === "/stock/history") {
+      return canManageStoreStock || canViewStoreStock || canViewWarehouse;
+    }
+    return true;
+  });
 
   const leafClass = (href: string, exact = false) => {
     const isActive = exact
@@ -111,10 +151,20 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           return (
-            <Link key={item.href} href={item.href} className={leafClass(item.href)}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={leafClass(item.href)}
+              onClick={() => {
+                if (item.href === "/pos") {
+                  clearCart();
+                  clearPromo();
+                }
+              }}
+            >
               <Icon className="h-5 w-5" />
               {item.label}
             </Link>
@@ -122,6 +172,7 @@ export function Sidebar() {
         })}
 
         {/* Manajemen Stok (collapsible) */}
+        {visibleStockChildren.length > 0 && (
         <div>
           <button
             type="button"
@@ -146,10 +197,13 @@ export function Sidebar() {
 
           {stockOpen && (
             <div className="mt-1 space-y-1 pl-4">
-              {stockGroup.children.map((child) => {
+              {visibleStockChildren.map((child) => {
                 const Icon = child.icon;
-                // Dashboard Stok (/stock) butuh exact match agar tidak selalu aktif
-                const exact = child.href === stockGroup.basePath;
+                // Path induk butuh exact match agar tidak aktif di sub-halaman
+                const exact =
+                  child.href === stockGroup.basePath ||
+                  child.href === "/stock/warehouse" ||
+                  child.href === "/stock/store";
                 return (
                   <Link
                     key={child.href}
@@ -164,8 +218,9 @@ export function Sidebar() {
             </div>
           )}
         </div>
+        )}
 
-        {/* Manajemen User (collapsible) — hanya Admin & Finance */}
+        {/* Manajemen User (collapsible) — Access User: users */}
         {canViewUsers && (
           <div>
             <button
@@ -191,7 +246,7 @@ export function Sidebar() {
 
             {userOpen && (
               <div className="mt-1 space-y-1 pl-4">
-                {userChildren.map((child) => {
+                {userGroup.children.map((child) => {
                   const Icon = child.icon;
                   const exact = child.href === userGroup.basePath;
                   return (
@@ -210,10 +265,12 @@ export function Sidebar() {
           </div>
         )}
 
-        <Link href={settingsItem.href} className={leafClass(settingsItem.href)}>
-          <settingsItem.icon className="h-5 w-5" />
-          {settingsItem.label}
-        </Link>
+        {canAccessSettings && (
+          <Link href={settingsItem.href} className={leafClass(settingsItem.href)}>
+            <settingsItem.icon className="h-5 w-5" />
+            {settingsItem.label}
+          </Link>
+        )}
       </nav>
 
       <div className="border-t p-4 space-y-3">

@@ -91,7 +91,7 @@ export function SalesTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>No. Transaksi</TableHead>
+          <TableHead>No. Invoice</TableHead>
           <TableHead>
             <button
               type="button"
@@ -117,7 +117,7 @@ export function SalesTable({
                 sortBy === "total" && "text-primary"
               )}
             >
-              Total Penjualan
+              Total
               <SortIcon column="total" />
             </button>
           </TableHead>
@@ -127,7 +127,11 @@ export function SalesTable({
       </TableHeader>
       <TableBody>
         {orders.map((order) => (
-          <TableRow key={order.id}>
+          <TableRow
+            key={order.id}
+            className="cursor-pointer"
+            onClick={() => onViewDetail(order)}
+          >
             <TableCell className="font-medium">{order.orderNumber}</TableCell>
             <TableCell className="text-muted-foreground text-sm">
               {formatDate(order.createdAt)}
@@ -149,7 +153,10 @@ export function SalesTable({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => onViewDetail(order)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewDetail(order);
+                }}
               >
                 Detail
               </Button>

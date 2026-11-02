@@ -415,7 +415,7 @@ Selain primary key, foreign key, dan `NOT NULL` di atas:
 | `order_payments_cash_check` | Tunai punya uang diterima yang cukup. Non-tunai tidak punya `cash_received` |
 | `order_payments_amount_check` | Nominal baris `> 0` |
 | `stock_movements_balance_check` | Masuk menambah, keluar mengurangi, hasil tidak negatif |
-| `stock_movements_supplier_required_check` | Stok masuk wajib punya supplier |
+| _(removed)_ `stock_movements_supplier_required_check` | Supplier stok masuk sekarang opsional |
 | `stock_movements_reason_required_check` | Stok keluar wajib punya alasan |
 | `stock_movements_number_check` | Awalan `STI-` atau `STO-` sesuai tipe |
 | Trigger `stock_movements_append_only_trg` | `UPDATE` dan `DELETE` audit stok ditolak |

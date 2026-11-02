@@ -1,4 +1,5 @@
-import { useSessionStore } from "@/stores/session-store";
+import { STOCK_API_BASE } from "@/lib/api/stock-api";
+import { getAuthHeaders } from "@/lib/auth-headers";
 import type {
   ManagedUser,
   UserActivity,
@@ -7,24 +8,6 @@ import type {
   CreateUserPayload,
   UpdateUserPayload,
 } from "@/types";
-
-/** Header RBAC dari sesi aktif (dikirim ke backend untuk pengecekan role). */
-function actorHeaders(): Record<string, string> {
-  const user = useSessionStore.getState().user;
-  return {
-    "Content-Type": "application/json",
-    "x-user-id": user?.id ?? "",
-    "x-user-role": user?.role ?? "",
-  };
-}
-
-async function handle<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Request gagal" }));
-    throw new Error(err.message || `HTTP ${res.status}`);
-  }
-  return res.json();
-}
 
 function buildUserQueryString(query: UserQuery): string {
   const params = new URLSearchParams();
@@ -38,60 +21,75 @@ function buildUserQueryString(query: UserQuery): string {
   return params.toString();
 }
 
-/** User API layer (terpisah dari hook & UI). */
+async function userRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: HeadersInit = {
+    ...(init?.headers ?? {}),
+    ...getAuthHeaders(),
+  };
+  const response = await fetch(`${STOCK_API_BASE}${path}`, { ...init, headers });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: "Request failed" }));
+    const message =
+      error && typeof error === "object" && "message" in error
+        ? String((error as { message?: unknown }).message || "")
+        : "";
+    throw new Error(message || `HTTP ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+function jsonInit(method: string, body: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+/** User API layer → API Go (Bearer / X-User dari sesi). */
 export const userApi = {
   list(query: UserQuery): Promise<UserResult> {
     const qs = buildUserQueryString(query);
-    return fetch(`/api/users${qs ? `?${qs}` : ""}`, {
-      headers: actorHeaders(),
-    }).then((r) => handle<UserResult>(r));
+    return userRequest<UserResult>(`/api/users${qs ? `?${qs}` : ""}`);
   },
 
   detail(id: string): Promise<{ user: ManagedUser; activities: UserActivity[] }> {
-    return fetch(`/api/users/${id}`, { headers: actorHeaders() }).then((r) =>
-      handle<{ user: ManagedUser; activities: UserActivity[] }>(r)
+    return userRequest<{ user: ManagedUser; activities: UserActivity[] }>(
+      `/api/users/${id}`
     );
   },
 
   create(payload: CreateUserPayload & { confirmPassword: string }): Promise<ManagedUser> {
-    return fetch("/api/users", {
-      method: "POST",
-      headers: actorHeaders(),
-      body: JSON.stringify(payload),
-    }).then((r) => handle<ManagedUser>(r));
+    return userRequest<ManagedUser>("/api/users", jsonInit("POST", payload));
   },
 
   update(
     id: string,
     payload: UpdateUserPayload & { password?: string; confirmPassword?: string }
   ): Promise<ManagedUser> {
-    return fetch(`/api/users/${id}`, {
-      method: "PUT",
-      headers: actorHeaders(),
-      body: JSON.stringify(payload),
-    }).then((r) => handle<ManagedUser>(r));
+    const body = { ...payload };
+    if (!body.password) {
+      delete body.password;
+      delete body.confirmPassword;
+    }
+    return userRequest<ManagedUser>(`/api/users/${id}`, jsonInit("PUT", body));
   },
 
   remove(id: string): Promise<{ success: boolean }> {
-    return fetch(`/api/users/${id}`, {
-      method: "DELETE",
-      headers: actorHeaders(),
-    }).then((r) => handle<{ success: boolean }>(r));
+    return userRequest<{ success: boolean }>(`/api/users/${id}`, { method: "DELETE" });
   },
 
   resetPassword(id: string, password: string): Promise<ManagedUser> {
-    return fetch(`/api/users/${id}`, {
-      method: "PATCH",
-      headers: actorHeaders(),
-      body: JSON.stringify({ action: "reset-password", password }),
-    }).then((r) => handle<ManagedUser>(r));
+    return userRequest<ManagedUser>(
+      `/api/users/${id}`,
+      jsonInit("PATCH", { action: "reset-password", password })
+    );
   },
 
   toggleStatus(id: string): Promise<ManagedUser> {
-    return fetch(`/api/users/${id}`, {
-      method: "PATCH",
-      headers: actorHeaders(),
-      body: JSON.stringify({ action: "toggle-status" }),
-    }).then((r) => handle<ManagedUser>(r));
+    return userRequest<ManagedUser>(
+      `/api/users/${id}`,
+      jsonInit("PATCH", { action: "toggle-status" })
+    );
   },
 };

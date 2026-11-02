@@ -51,18 +51,18 @@ export default function SalesPage() {
   // Judul browser (Page Title)
   useEffect(() => {
     const prev = document.title;
-    document.title = "Daftar Penjualan | HALF Bakery POS";
+    document.title = "Order | HALF Bakery POS";
     return () => {
       document.title = prev;
     };
   }, []);
 
   // ── Filter state ──
-  const [period, setPeriod] = useState<SalesPeriod>("thisMonth");
+  const [period, setPeriod] = useState<SalesPeriod>("today");
   const [customRange, setCustomRange] = useState(() =>
     getPeriodRange("thisMonth")
   );
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState("completed");
   const [searchInput, setSearchInput] = useState("");
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const [page, setPage] = useState(1);
@@ -119,6 +119,8 @@ export default function SalesPage() {
     transactionCount: 0,
     totalItemsSold: 0,
     averageTransaction: 0,
+    totalDiscount: 0,
+    paymentMethodTotals: [],
   };
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -137,21 +139,20 @@ export default function SalesPage() {
   return (
     <>
       <Header
-        title="Daftar Penjualan"
-        description="Riwayat & ringkasan transaksi penjualan"
+        title="Order"
+        description="Riwayat pesanan POS dari database, filter tanggal WITA"
       />
       <div className="space-y-6 p-6">
-        {/* Ringkasan mengikuti periode & filter aktif */}
         <SalesSummaryCards summary={summary} isLoading={isLoading} />
 
         <Card>
           <CardHeader className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <CardTitle>Daftar Penjualan</CardTitle>
+              <CardTitle>Daftar Order</CardTitle>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Cari no. transaksi / kasir / pelanggan..."
+                  placeholder="Cari nomor invoice / nama kasir..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   className="w-full lg:w-80 pl-9"
@@ -212,7 +213,7 @@ export default function SalesPage() {
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Detail Penjualan</DialogTitle>
+            <DialogTitle>Detail Order</DialogTitle>
           </DialogHeader>
           {selectedOrder && (
             <div className="space-y-4">
@@ -269,8 +270,11 @@ export default function SalesPage() {
                 {selectedOrder.items.map((item, i) => (
                   <div key={i} className="flex justify-between gap-3 text-sm">
                     <div className="min-w-0">
-                      <p>
-                        {item.productName} x{item.quantity}
+                      <p className="font-medium">
+                        {item.productName} × {item.quantity}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        @{formatCurrency(item.price)}
                       </p>
                       {item.bundleComponents && item.bundleComponents.length > 0 && (
                         <p className="text-xs text-muted-foreground">
@@ -283,7 +287,9 @@ export default function SalesPage() {
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0">{formatCurrency(item.subtotal)}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatCurrency(item.subtotal)}
+                    </span>
                   </div>
                 ))}
               </div>

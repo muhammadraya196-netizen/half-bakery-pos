@@ -5,10 +5,18 @@ import { cn } from "@/lib/utils";
 import type { UserRole, UserStatus } from "@/types";
 
 const roleConfig: Record<UserRole, { label: string; className: string }> = {
-  admin: { label: "🟥 Admin", className: "bg-red-100 text-red-800 border-transparent" },
-  finance: { label: "🟦 Finance", className: "bg-blue-100 text-blue-800 border-transparent" },
-  cashier: { label: "🟩 Cashier", className: "bg-green-100 text-green-800 border-transparent" },
+  admin: { label: "Admin", className: "bg-red-100 text-red-800 border-transparent" },
+  finance: { label: "Finance", className: "bg-blue-100 text-blue-800 border-transparent" },
+  cashier: { label: "Kasir", className: "bg-green-100 text-green-800 border-transparent" },
   manager: { label: "Manager", className: "bg-purple-100 text-purple-800 border-transparent" },
+  supervisor: {
+    label: "Supervisor",
+    className: "bg-amber-100 text-amber-900 border-transparent",
+  },
+  pic_gudang: {
+    label: "PIC Gudang",
+    className: "bg-sky-100 text-sky-900 border-transparent",
+  },
 };
 
 export function RoleBadge({ role }: { role: UserRole }) {

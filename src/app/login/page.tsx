@@ -58,11 +58,15 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const response = await api.post<{ user: User; token: string }>(
+      const response = await api.post<{ user: User; token?: string }>(
         "/api/auth/login",
         data
       );
-      login(response.user, response.token);
+      login({
+        ...response.user,
+        token: response.token || response.user.token,
+        menuAccess: response.user.menuAccess ?? [],
+      });
       router.push(getRedirectTarget());
     } catch (err) {
       setError("root", {
@@ -123,11 +127,12 @@ export default function LoginPage() {
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div>
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email atau Username</Label>
                   <Input
                     id="email"
-                    type="email"
-                    placeholder="admin@halfpos.com"
+                    type="text"
+                    autoComplete="username"
+                    placeholder="admin@halfpos.com atau username"
                     className="rounded-xl mt-1.5"
                     {...register("email")}
                   />

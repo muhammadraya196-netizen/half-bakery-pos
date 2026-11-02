@@ -9,7 +9,7 @@ interface TopProductsProps {
 }
 
 export function TopProducts({ products }: TopProductsProps) {
-  const maxRevenue = Math.max(...products.map((p) => p.revenue));
+  const maxRevenue = products.reduce((max, product) => Math.max(max, product.revenue), 0);
 
   return (
     <Card>
@@ -17,6 +17,9 @@ export function TopProducts({ products }: TopProductsProps) {
         <CardTitle>Produk Terlaris</CardTitle>
       </CardHeader>
       <CardContent>
+        {products.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada data penjualan.</p>
+        ) : (
         <div className="space-y-4">
           {products.map((product, index) => (
             <div key={product.name} className="space-y-2">
@@ -43,6 +46,7 @@ export function TopProducts({ products }: TopProductsProps) {
             </div>
           ))}
         </div>
+        )}
       </CardContent>
     </Card>
   );

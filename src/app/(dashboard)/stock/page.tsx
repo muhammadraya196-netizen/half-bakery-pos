@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { PackagePlus, PackageMinus, History } from "lucide-react";
+import { PackageX, ClipboardList, History } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,15 +39,18 @@ export default function StockDashboardPage() {
       <div className="space-y-6 p-6">
         <div className="flex flex-wrap gap-2">
           <Button asChild>
-            <Link href="/stock/in">
-              <PackagePlus className="h-4 w-4 mr-1.5" />
-              Stok Masuk
-            </Link>
+            <Link href="/stock/store">Stok Toko</Link>
           </Button>
           <Button asChild variant="outline">
             <Link href="/stock/out">
-              <PackageMinus className="h-4 w-4 mr-1.5" />
-              Stok Keluar
+              <PackageX className="h-4 w-4 mr-1.5" />
+              Stok Rusak
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/stock/recap">
+              <ClipboardList className="h-4 w-4 mr-1.5" />
+              Rekap Stok
             </Link>
           </Button>
           <Button asChild variant="ghost">

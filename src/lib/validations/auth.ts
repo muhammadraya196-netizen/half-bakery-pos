@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+/** Login menerima email atau username. */
 export const loginSchema = z.object({
   email: z
     .string()
-    .min(1, "Email wajib diisi")
-    .email("Format email tidak valid"),
+    .min(1, "Email atau username wajib diisi")
+    .max(120),
   password: z
     .string()
     .min(1, "Password wajib diisi")

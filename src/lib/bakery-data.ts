@@ -31,40 +31,16 @@ export const NAV_LINKS = [
   { label: "Kontak", href: "#kontak" },
 ] as const;
 
-export const PROMOS = [
-  {
-    id: "promo-1",
-    slug: "birthday-cake",
-    title: "Diskon 20% Birthday Cake",
-    description:
-      "Rayakan momen spesial dengan birthday cake premium. Berlaku setiap hari Selasa & Kamis.",
-    badge: "Limited",
-    image: "/images/promo-birthday-cake.jpg",
-    gradient: "from-primary/90 to-bakery-dark/90",
-  },
-  {
-    id: "promo-2",
-    slug: "buy2get1-bread",
-    title: "Buy 2 Get 1 Bread",
-    description:
-      "Beli 2 roti artisan favoritmu, gratis 1 roti pilihan. Berlaku di semua outlet.",
-    badge: "Best Deal",
-    image:
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&q=80",
-    gradient: "from-secondary/90 to-primary/80",
-  },
-  {
-    id: "promo-3",
-    slug: "weekend-promo",
-    title: "Weekend Promo",
-    description:
-      "Diskon 15% untuk semua pastry & dessert setiap Sabtu dan Minggu.",
-    badge: "Weekend",
-    image:
-      "https://images.unsplash.com/photo-1486427944299-d1955d23e34d?w=800&q=80",
-    gradient: "from-bakery-dark/90 to-primary/70",
-  },
-] as const;
+/** Promo landing. Kosong sampai diisi dari API. */
+export const PROMOS: {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  badge: string;
+  image: string;
+  gradient: string;
+}[] = [];
 
 export const ABOUT_FEATURES = [
   {
@@ -132,55 +108,14 @@ export const OUTLETS = [
   },
 ] as const;
 
-export const TESTIMONIALS = [
-  {
-    id: "t1",
-    name: "Andi Pratama",
-    role: "Mahasiswa UNHAS",
-    rating: 5,
-    text: "Roti sourdough-nya juara! Teksturnya pas, aroma butter-nya khas. Jadi langganan setiap pagi sebelum kuliah.",
-    avatar: "AP",
-  },
-  {
-    id: "t2",
-    name: "Nur Aisyah",
-    role: "Ibu Rumah Tangga",
-    rating: 5,
-    text: "Birthday cake anak saya dari HALF selalu jadi pusat perhatian. Dekorasinya cantik dan rasanya enak banget!",
-    avatar: "NA",
-  },
-  {
-    id: "t3",
-    name: "Fajar Ramadhan",
-    role: "Office Worker",
-    rating: 5,
-    text: "Croissant dan kopi susunya perfect combo untuk break siang. Tempatnya nyaman dan pelayanannya ramah.",
-    avatar: "FR",
-  },
-  {
-    id: "t4",
-    name: "Putri Maharani",
-    role: "Content Creator",
-    rating: 5,
-    text: "Estetik banget outlet-nya! Pastry-nya Instagram-worthy dan rasanya nggak mengecewakan. Highly recommended!",
-    avatar: "PM",
-  },
-  {
-    id: "t5",
-    name: "Budi Santoso",
-    role: "Pecinta Dessert",
-    rating: 4,
-    text: "Tiramisu dan cheesecake mereka premium banget. Harganya worth it untuk kualitas yang didapat.",
-    avatar: "BS",
-  },
-  {
-    id: "t6",
-    name: "Siti Rahmawati",
-    role: "Pembeli Birthday Cake",
-    rating: 5,
-    text: "Pesan custom cake untuk ulang tahun suami, hasilnya persis seperti yang diminta. Keluarga puas semua!",
-    avatar: "SR",
-  },
-] as const;
+/** Testimoni. Kosong sampai diisi dari API. */
+export const TESTIMONIALS: {
+  id: string;
+  name: string;
+  role: string;
+  rating: number;
+  text: string;
+  avatar: string;
+}[] = [];
 
 export const CATEGORY_IMAGES = CATEGORY_FALLBACK_IMAGES;

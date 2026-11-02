@@ -15,6 +15,8 @@ interface CartState {
   addItem: (product: Product) => void;
   /** Menyelaraskan batas stok baris keranjang dengan ketersediaan terbaru. */
   syncItemStock: (productId: string, stock: number) => void;
+  /** Mengganti data produk di keranjang dengan katalog terbaru. */
+  refreshProducts: (products: Product[]) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   setDiscount: (discount: number) => void;
@@ -116,6 +118,21 @@ export const useCartStore = create<CartState>((set, get) => ({
         ),
       };
     }),
+
+  refreshProducts: (products) =>
+    set((state) => ({
+      items: state.items.flatMap((item) => {
+        const fresh = products.find((product) => product.id === item.product.id);
+        if (!fresh || fresh.stock <= 0) return [];
+        return [
+          {
+            ...item,
+            product: fresh,
+            quantity: Math.min(item.quantity, fresh.stock),
+          },
+        ];
+      }),
+    })),
 
   removeItem: (productId) =>
     set((state) => ({

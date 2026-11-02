@@ -12,12 +12,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useProducts } from "@/hooks/use-products";
-import { useCreateStockMovement } from "@/hooks/use-stock";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useCreateStockMovement, useStockProducts } from "@/hooks/use-stock";
 import { useSessionStore } from "@/stores/session-store";
 import { toast } from "@/stores/toast-store";
-import { SUPPLIERS, STOCK_UNITS } from "@/lib/stock-data";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { STOCK_UNITS, SUPPLIERS } from "@/lib/stock-data";
+import { formatDate } from "@/lib/utils";
+import type { StockMovement } from "@/types";
 
 interface StockInFormProps {
   onCancel?: () => void;
@@ -29,19 +37,12 @@ interface StockInRow {
   productId: string;
   quantity: string;
   unit: string;
-  purchasePrice: string;
 }
 
 interface RowErrors {
   productId?: string;
   quantity?: string;
-  purchasePrice?: string;
 }
-
-const EMPTY_HEADER = {
-  supplier: "",
-  note: "",
-};
 
 let rowSeq = 0;
 
@@ -52,7 +53,6 @@ function createRow(): StockInRow {
     productId: "",
     quantity: "",
     unit: "pcs",
-    purchasePrice: "",
   };
 }
 
@@ -63,20 +63,17 @@ function parseAmount(value: string): number {
 }
 
 export function StockInForm({ onCancel, onSuccess }: StockInFormProps) {
-  const { data: products } = useProducts();
+  const { data: products, refetch: refetchProducts } = useStockProducts();
   const user = useSessionStore((s) => s.user);
   const createMovement = useCreateStockMovement();
 
-  const [header, setHeader] = useState({ ...EMPTY_HEADER });
+  const [supplier, setSupplier] = useState("");
+  const [supplierError, setSupplierError] = useState("");
+  const [note, setNote] = useState("");
   const [rows, setRows] = useState<StockInRow[]>(() => [createRow()]);
-  const [headerErrors, setHeaderErrors] = useState<Record<string, string>>({});
   const [rowErrors, setRowErrors] = useState<Record<string, RowErrors>>({});
   const [saving, setSaving] = useState(false);
-
-  const setHeaderField = (key: keyof typeof EMPTY_HEADER, value: string) => {
-    setHeader((current) => ({ ...current, [key]: value }));
-    setHeaderErrors((current) => ({ ...current, [key]: "" }));
-  };
+  const [savedRows, setSavedRows] = useState<StockMovement[]>([]);
 
   const updateRow = (id: string, patch: Partial<StockInRow>) => {
     setRows((current) =>
@@ -101,38 +98,29 @@ export function StockInForm({ onCancel, onSuccess }: StockInFormProps) {
   };
 
   const validate = () => {
-    const nextHeader: Record<string, string> = {};
     const nextRows: Record<string, RowErrors> = {};
-
-    if (!header.supplier) nextHeader.supplier = "Supplier wajib dipilih";
 
     for (const row of rows) {
       const errors: RowErrors = {};
       const quantity = parseAmount(row.quantity);
-      const purchasePrice = parseAmount(row.purchasePrice);
-
       if (!row.productId) errors.productId = "Produk wajib dipilih";
       if (!Number.isFinite(quantity) || quantity <= 0) {
         errors.quantity = "Jumlah harus lebih dari 0";
       }
-      if (!Number.isFinite(purchasePrice) || purchasePrice < 0) {
-        errors.purchasePrice = "Harga beli tidak boleh negatif";
-      }
       if (Object.keys(errors).length > 0) nextRows[row.id] = errors;
     }
 
-    setHeaderErrors(nextHeader);
     setRowErrors(nextRows);
-    return (
-      Object.keys(nextHeader).length === 0 &&
-      Object.keys(nextRows).length === 0
-    );
+    if (!supplier) setSupplierError("Supplier wajib dipilih");
+    else setSupplierError("");
+    return Object.keys(nextRows).length === 0 && Boolean(supplier);
   };
 
   const handleReset = () => {
-    setHeader({ ...EMPTY_HEADER });
+    setSupplier("");
+    setSupplierError("");
+    setNote("");
     setRows([createRow()]);
-    setHeaderErrors({});
     setRowErrors({});
   };
 
@@ -141,31 +129,41 @@ export function StockInForm({ onCancel, onSuccess }: StockInFormProps) {
     if (saving || !validate() || !user) return;
 
     setSaving(true);
-    const savedIds: string[] = [];
+    const recorded: StockMovement[] = [];
     try {
       for (const row of rows) {
-        await createMovement.mutateAsync({
+        const movement = await createMovement.mutateAsync({
           type: "in",
           productId: row.productId,
-          supplier: header.supplier,
+          supplier,
           unit: row.unit,
           quantity: Number(row.quantity),
-          purchasePrice: parseAmount(row.purchasePrice),
-          note: header.note || undefined,
+          note: note || undefined,
           officerId: user.id,
           officerName: user.name,
+          officerEmail: user.email,
+          officerRole: user.role,
         });
-        savedIds.push(row.id);
+        recorded.push(movement);
       }
+      setSavedRows((current) => [...recorded, ...current]);
       toast.success(
         "Stok masuk tersimpan",
-        `${rows.length} item berhasil ditambahkan.`
+        `${recorded.length} item masuk ke Stok Gudang. Transfer ke toko lewat Request Stok.`
       );
       handleReset();
+      await refetchProducts();
+      // Biarkan data tersimpan terlihat di tabel; dashboard ikut refresh via query invalidate.
       onSuccess?.();
     } catch (err) {
-      if (savedIds.length > 0) {
-        setRows((current) => current.filter((row) => !savedIds.includes(row.id)));
+      if (recorded.length > 0) {
+        setSavedRows((current) => [...recorded, ...current]);
+        setRows((current) =>
+          current.filter(
+            (row) =>
+              !recorded.some((item) => item.productId === row.productId)
+          )
+        );
       }
       toast.error(
         "Gagal menyimpan",
@@ -187,39 +185,39 @@ export function StockInForm({ onCancel, onSuccess }: StockInFormProps) {
           <Label className="text-xs">Tanggal</Label>
           <Input value={formatDate(new Date())} disabled className="text-sm" />
         </div>
-
+        <div className="space-y-1.5">
+          <Label className="text-xs">Petugas Input</Label>
+          <Input value={user?.name ?? ""} disabled className="text-sm" />
+        </div>
         <div className="space-y-1.5">
           <Label className="text-xs">Supplier *</Label>
           <Select
-            value={header.supplier}
-            onValueChange={(value) => setHeaderField("supplier", value)}
+            value={supplier}
+            onValueChange={(value) => {
+              setSupplier(value);
+              setSupplierError("");
+            }}
           >
             <SelectTrigger className="text-sm">
               <SelectValue placeholder="Pilih supplier" />
             </SelectTrigger>
             <SelectContent>
-              {SUPPLIERS.map((supplier) => (
-                <SelectItem key={supplier} value={supplier}>
-                  {supplier}
+              {SUPPLIERS.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          {headerErrors.supplier && (
-            <p className="text-xs text-destructive">{headerErrors.supplier}</p>
+          {supplierError && (
+            <p className="text-xs text-destructive">{supplierError}</p>
           )}
         </div>
-
         <div className="space-y-1.5">
-          <Label className="text-xs">Petugas Input</Label>
-          <Input value={user?.name ?? ""} disabled className="text-sm" />
-        </div>
-
-        <div className="space-y-1.5 sm:col-span-2">
           <Label className="text-xs">Keterangan</Label>
           <Input
-            value={header.note}
-            onChange={(e) => setHeaderField("note", e.target.value)}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
             placeholder="Opsional"
             className="text-sm"
           />
@@ -227,143 +225,166 @@ export function StockInForm({ onCancel, onSuccess }: StockInFormProps) {
       </div>
 
       <div className="space-y-3">
-        <Label className="text-xs">Item Stok Masuk</Label>
-        <div className="max-h-[min(32rem,55vh)] space-y-3 overflow-y-auto overflow-x-hidden pr-1">
-          {rows.map((row, index) => {
-            const selected = products?.find((product) => product.id === row.productId);
-            const quantity = parseAmount(row.quantity);
-            const purchasePrice = parseAmount(row.purchasePrice);
-            const total =
-              Number.isFinite(quantity) && Number.isFinite(purchasePrice)
-                ? Math.max(0, quantity) * Math.max(0, purchasePrice)
-                : 0;
-            const errors = rowErrors[row.id] ?? {};
-
-            return (
-              <div
-                key={row.id}
-                className="space-y-3 rounded-xl border border-border/50 bg-white p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Item {index + 1}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0 rounded-lg text-destructive"
-                    onClick={() => removeRow(row.id)}
-                    disabled={rows.length <= 1}
-                    aria-label={`Hapus item ${index + 1}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-xs">Produk *</Label>
-                    <Select
-                      value={row.productId}
-                      onValueChange={(value) => updateRow(row.id, { productId: value })}
-                    >
-                      <SelectTrigger className="text-sm">
-                        <SelectValue placeholder="Pilih produk" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(products ?? []).map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
-                            {product.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.productId && (
-                      <p className="text-xs text-destructive">{errors.productId}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Kategori</Label>
-                    <Input
-                      value={selected?.category ?? ""}
-                      disabled
-                      placeholder="Otomatis dari produk"
-                      className="text-sm"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Jumlah Masuk *</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={row.quantity}
-                      onChange={(e) => updateRow(row.id, { quantity: e.target.value })}
-                      placeholder="0"
-                      className="text-sm"
-                    />
-                    {errors.quantity && (
-                      <p className="text-xs text-destructive">{errors.quantity}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Satuan</Label>
-                    <Select
-                      value={row.unit}
-                      onValueChange={(value) => updateRow(row.id, { unit: value })}
-                    >
-                      <SelectTrigger className="text-sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STOCK_UNITS.map((unit) => (
-                          <SelectItem key={unit} value={unit}>
-                            {unit}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Harga Beli (per satuan)</Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={row.purchasePrice}
-                      onChange={(e) =>
-                        updateRow(row.id, { purchasePrice: e.target.value })
-                      }
-                      placeholder="0"
-                      className="text-sm"
-                    />
-                    {errors.purchasePrice && (
-                      <p className="text-xs text-destructive">{errors.purchasePrice}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-xs">Total Harga</Label>
-                    <Input
-                      value={formatCurrency(total)}
-                      disabled
-                      className="text-sm font-semibold"
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">Item Stok Masuk</Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            onClick={addRow}
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Tambah Item
+          </Button>
         </div>
 
-        <Button type="button" variant="outline" className="rounded-xl" onClick={addRow}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Tambah Item
-        </Button>
+        <div className="overflow-x-auto rounded-xl border border-border/50">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">#</TableHead>
+                <TableHead>Produk *</TableHead>
+                <TableHead>Kategori</TableHead>
+                <TableHead className="w-28">Jumlah *</TableHead>
+                <TableHead className="w-28">Satuan</TableHead>
+                <TableHead className="w-14 text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, index) => {
+                const selected = products?.find(
+                  (product) => product.id === row.productId
+                );
+                const errors = rowErrors[row.id] ?? {};
+
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className="align-top text-muted-foreground">
+                      {index + 1}
+                    </TableCell>
+                    <TableCell className="align-top min-w-[12rem]">
+                      <Select
+                        value={row.productId}
+                        onValueChange={(value) =>
+                          updateRow(row.id, { productId: value })
+                        }
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Pilih produk" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(products ?? []).map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              {product.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.productId && (
+                        <p className="mt-1 text-xs text-destructive">
+                          {errors.productId}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {selected?.category || "-"}
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <Input
+                        type="number"
+                        min={1}
+                        value={row.quantity}
+                        onChange={(e) =>
+                          updateRow(row.id, { quantity: e.target.value })
+                        }
+                        placeholder="0"
+                        className="h-9 text-sm"
+                      />
+                      {errors.quantity && (
+                        <p className="mt-1 text-xs text-destructive">
+                          {errors.quantity}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <Select
+                        value={row.unit}
+                        onValueChange={(value) =>
+                          updateRow(row.id, { unit: value })
+                        }
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {STOCK_UNITS.map((unit) => (
+                            <SelectItem key={unit} value={unit}>
+                              {unit}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="align-top text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => removeRow(row.id)}
+                        disabled={rows.length <= 1}
+                        aria-label={`Hapus item ${index + 1}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
       </div>
+
+      {savedRows.length > 0 && (
+        <div className="space-y-2">
+          <Label className="text-xs">Data Stok Masuk Tersimpan</Label>
+          <div className="overflow-x-auto rounded-xl border border-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>No. Transaksi</TableHead>
+                  <TableHead>Produk</TableHead>
+                  <TableHead className="text-right">Qty Masuk</TableHead>
+                  <TableHead className="text-right">Stok</TableHead>
+                  <TableHead>Petugas</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {savedRows.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono text-xs">
+                      {item.transactionNumber}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {item.productName}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums text-emerald-600">
+                      +{item.quantityIn}
+                      {item.unit ? ` ${item.unit}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {item.stockBefore} → {item.stockAfter}
+                    </TableCell>
+                    <TableCell className="text-sm">{item.officerName}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 pt-2">
         <Button type="submit" disabled={saving}>

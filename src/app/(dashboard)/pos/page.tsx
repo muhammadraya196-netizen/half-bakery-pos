@@ -1,23 +1,23 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ProductGrid } from "@/components/pos/product-grid";
 import { CartPanel } from "@/components/pos/cart-panel";
-import { PromoAutoApply } from "@/components/pos/promo-auto-apply";
 import { PromoBanner } from "@/components/pos/promo-banner";
 import { ProductPagination } from "@/components/products/product-pagination";
-import { useProducts, useProductsPaginated } from "@/hooks/use-products";
+import { useStockProducts, useStockProductsPaginated } from "@/hooks/use-stock";
 import { CATEGORIES, PROMO_BUNDLING_PRODUCTS } from "@/lib/mock-data";
 import { availableBundleSets } from "@/lib/promo/bundling";
 import { useCartStore } from "@/stores/cart-store";
+import { usePromoStore } from "@/stores/promo-store";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 18;
 
 const PROMO_BUNDLING_FILTER = "promo-bundling";
 
@@ -41,8 +41,15 @@ export default function POSPage() {
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const clearCart = useCartStore((state) => state.clearCart);
   const isPromoBundling = category === PROMO_BUNDLING_FILTER;
   const offset = (page - 1) * PAGE_SIZE;
+
+  // Setiap kali halaman POS dibuka, keranjang dikosongkan sebelum tampil.
+  useLayoutEffect(() => {
+    clearCart();
+    usePromoStore.getState().clearPromo();
+  }, [clearCart]);
 
   const query = useMemo(
     () => ({
@@ -55,9 +62,10 @@ export default function POSPage() {
     [isPromoBundling, category, search, offset]
   );
 
-  const { data, isLoading, isFetching, isPlaceholderData } =
-    useProductsPaginated(query);
-  const { data: catalog, isLoading: catalogLoading } = useProducts();
+  const { data, isLoading, isFetching, isPlaceholderData, isError, error, refetch } =
+    useStockProductsPaginated(query);
+  const { data: catalog, isLoading: catalogLoading, isError: catalogError } = useStockProducts();
+  const refreshProducts = useCartStore((state) => state.refreshProducts);
   const cartItems = useCartStore((state) => state.items);
   const syncItemStock = useCartStore((state) => state.syncItemStock);
 
@@ -67,6 +75,11 @@ export default function POSPage() {
     ...bundle,
     stock: availableBundleSets(bundle, catalog ?? [], cartItems),
   }));
+
+  useEffect(() => {
+    if (!catalog) return;
+    refreshProducts(catalog);
+  }, [catalog, refreshProducts]);
 
   useEffect(() => {
     if (catalogLoading || !catalog) return;
@@ -98,11 +111,8 @@ export default function POSPage() {
   return (
     <>
       <Header title="Kasir (POS)" description="Proses transaksi penjualan" />
-      <Suspense fallback={null}>
-        <PromoAutoApply />
-      </Suspense>
       <div className="flex h-[calc(100vh-4rem)] min-h-0 flex-col overflow-hidden lg:flex-row">
-        <div className="flex-1 overflow-auto p-4 space-y-4 min-h-0">
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 lg:p-4">
           <PromoBanner />
           <form onSubmit={handleSearch} className="flex gap-2">
             <div className="relative flex-1">
@@ -111,18 +121,19 @@ export default function POSPage() {
                 placeholder="Cari produk, SKU, atau kategori..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="pl-9"
+                className="h-9 pl-9"
               />
             </div>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" size="sm">
               Cari
             </Button>
           </form>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <Button
               variant={category === "all" ? "default" : "outline"}
               size="sm"
+              className="h-7 rounded-lg px-2.5 text-xs"
               onClick={() => selectCategory("all")}
             >
               Semua
@@ -132,8 +143,8 @@ export default function POSPage() {
                 key={cat}
                 variant={category === cat ? "default" : "outline"}
                 size="sm"
+                className={cn("h-7 rounded-lg px-2.5 text-xs", category === cat && "bg-primary")}
                 onClick={() => selectCategory(cat)}
-                className={cn(category === cat && "bg-primary")}
               >
                 {cat}
               </Button>
@@ -141,8 +152,8 @@ export default function POSPage() {
             <Button
               variant={isPromoBundling ? "default" : "outline"}
               size="sm"
+              className={cn("h-7 rounded-lg px-2.5 text-xs", isPromoBundling && "bg-primary")}
               onClick={() => selectCategory(PROMO_BUNDLING_FILTER)}
-              className={cn(isPromoBundling && "bg-primary")}
             >
               Promo Bundling
             </Button>
@@ -154,6 +165,17 @@ export default function POSPage() {
               !isPromoBundling && isPlaceholderData && isFetching && "opacity-60"
             )}
           >
+            {(isError || catalogError) && !isPromoBundling ? (
+              <div className="py-12 text-center">
+                <p className="font-medium">Gagal memuat produk</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {error instanceof Error ? error.message : "Periksa koneksi API."}
+                </p>
+                <Button className="mt-4" variant="outline" onClick={() => refetch()}>
+                  Coba Lagi
+                </Button>
+              </div>
+            ) : (
             <ProductGrid
               products={visibleProducts}
               isLoading={isPromoBundling ? catalogLoading : isLoading}
@@ -164,6 +186,7 @@ export default function POSPage() {
               }
               emptyDescription={isPromoBundling ? "" : undefined}
             />
+            )}
             {total > PAGE_SIZE && (
               <ProductPagination
                 total={total}
@@ -176,7 +199,7 @@ export default function POSPage() {
           </div>
         </div>
 
-        <div className="flex h-[min(58vh,100%)] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t bg-muted/30 p-4 lg:h-full lg:w-[26rem] lg:border-l lg:border-t-0 xl:w-96">
+        <div className="flex h-[min(48vh,100%)] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t bg-muted/30 p-3 lg:h-full lg:w-[22rem] lg:border-l lg:border-t-0 xl:w-[24rem]">
           <CartPanel />
         </div>
       </div>

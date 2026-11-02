@@ -62,8 +62,11 @@ export function UserFilter(props: UserFilterProps) {
             <SelectContent>
               <SelectItem value="all">Semua Role</SelectItem>
               <SelectItem value="admin">Admin</SelectItem>
+              <SelectItem value="supervisor">Supervisor</SelectItem>
+              <SelectItem value="pic_gudang">PIC Gudang</SelectItem>
               <SelectItem value="finance">Finance</SelectItem>
-              <SelectItem value="cashier">Cashier</SelectItem>
+              <SelectItem value="cashier">Kasir</SelectItem>
+              <SelectItem value="manager">Manager</SelectItem>
             </SelectContent>
           </Select>
         </div>

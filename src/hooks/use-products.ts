@@ -4,7 +4,6 @@ import {
   useQueryClient,
   keepPreviousData,
 } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 import { productApi } from "@/lib/api/product-api";
 import type { Product, ProductQuery, PaginatedResponse } from "@/types";
 import type { ProductFormData } from "@/lib/validations/product";
@@ -33,7 +32,7 @@ export function useProductsPaginated(query: ProductQuery) {
 export function useCreateProduct() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: ProductFormData) => api.post<Product>("/api/products", data),
+    mutationFn: (data: ProductFormData) => productApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
@@ -45,7 +44,7 @@ export function useUpdateProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<ProductFormData> }) =>
-      api.put<Product>(`/api/products/${id}`, data),
+      productApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
     },
@@ -55,7 +54,7 @@ export function useUpdateProduct() {
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/api/products/${id}`),
+    mutationFn: (id: string) => productApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });

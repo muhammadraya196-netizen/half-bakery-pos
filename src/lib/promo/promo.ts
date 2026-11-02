@@ -38,51 +38,8 @@ export interface PromoConfig {
   expiredDate: string;
 }
 
-export const PROMO_CONFIGS: PromoConfig[] = [
-  {
-    slug: "birthday-cake",
-    landingId: "promo-1",
-    name: "Diskon 20% Birthday Cake",
-    shortName: "Birthday Cake",
-    description:
-      "Rayakan momen spesial dengan birthday cake premium. Diskon 20% untuk cake pilihan.",
-    badge: "Limited",
-    kind: "percentage",
-    discountPercent: 20,
-    productIds: ["1"], // Chocolate Signature Cake (cake premium)
-    quantityPerProduct: 1,
-    expiredDate: "2030-12-31T23:59:59.000Z",
-  },
-  {
-    slug: "buy2get1-bread",
-    landingId: "promo-2",
-    name: "Buy 2 Get 1 Bread",
-    shortName: "Buy 2 Get 1 Bread",
-    description:
-      "Beli 2 roti artisan favoritmu, gratis 1 roti pilihan. Berlaku di semua outlet.",
-    badge: "Best Deal",
-    kind: "buy-get",
-    buyQuantity: 2,
-    freeQuantity: 1,
-    productIds: ["15"], // Soft Milk Bread
-    quantityPerProduct: 3, // 2 dibeli + 1 gratis
-    expiredDate: "2030-12-31T23:59:59.000Z",
-  },
-  {
-    slug: "weekend-promo",
-    landingId: "promo-3",
-    name: "Weekend Promo",
-    shortName: "Weekend",
-    description:
-      "Diskon 15% untuk semua pastry & dessert setiap Sabtu dan Minggu.",
-    badge: "Weekend",
-    kind: "percentage",
-    discountPercent: 15,
-    category: "Pastry", // seluruh pastry
-    quantityPerProduct: 1,
-    expiredDate: "2030-12-31T23:59:59.000Z",
-  },
-];
+/** Promo yang bisa diklaim. Kosong sampai diisi dari API. */
+export const PROMO_CONFIGS: PromoConfig[] = [];
 
 /** Item promo yang sudah diselesaikan ke produk nyata + qty. */
 export interface ResolvedPromoItem {

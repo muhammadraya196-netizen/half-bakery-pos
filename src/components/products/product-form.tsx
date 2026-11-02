@@ -46,7 +46,7 @@ export function ProductForm({ product, onSubmit, onCancel, isLoading }: ProductF
           description: "",
           price: 0,
           stock: 0,
-          category: "Makanan",
+          category: CATEGORIES[0],
           sku: "",
         },
   });

@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { RoleBadge, UserStatusBadge } from "@/components/users/user-badges";
+import { summarizeMenuAccess } from "@/lib/menu-access";
 import { formatDate } from "@/lib/utils";
 import type { ManagedUser } from "@/types";
 
@@ -83,6 +84,7 @@ export function UserTable({
             <TableHead>No. HP</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Hak Akses</TableHead>
             <TableHead>Dibuat</TableHead>
             <TableHead>Login Terakhir</TableHead>
             <TableHead className="text-right">Aksi</TableHead>
@@ -112,6 +114,9 @@ export function UserTable({
                 </TableCell>
                 <TableCell>
                   <UserStatusBadge status={u.status} />
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                  {summarizeMenuAccess(u.menuAccess, u.role)}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                   {formatDate(u.createdAt)}

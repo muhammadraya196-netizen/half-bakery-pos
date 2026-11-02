@@ -1,13 +1,14 @@
 import type {
   Order,
+  PaymentMethod,
   SalesPeriod,
   SalesQuery,
   SalesSummary,
   SalesResult,
 } from "@/types";
 
-// Seluruh perhitungan tanggal mengikuti timezone Indonesia (WIB / UTC+7).
-const INDONESIA_TZ = "Asia/Jakarta";
+// Perhitungan tanggal mengikuti WITA (Asia/Makassar, UTC+8).
+const INDONESIA_TZ = "Asia/Makassar";
 const DEFAULT_LIMIT = 10;
 
 /** Kunci tanggal "YYYY-MM-DD" dari sebuah Date pada timezone Indonesia. */
@@ -65,6 +66,9 @@ export function getPeriodRange(
 
     case "last7days":
       return { startDate: addDays(todayKey, -6), endDate: todayKey };
+
+    case "last30days":
+      return { startDate: addDays(todayKey, -29), endDate: todayKey };
 
     case "thisWeek": {
       // Senin sebagai awal minggu (0 = Senin … 6 = Minggu)
@@ -161,6 +165,7 @@ export function sortSales(orders: Order[], query: SalesQuery): Order[] {
  */
 export function computeSalesSummary(orders: Order[]): SalesSummary {
   const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
+  const totalDiscount = orders.reduce((sum, o) => sum + o.discount, 0);
   const transactionCount = orders.length;
   const totalItemsSold = orders.reduce(
     (sum, o) => sum + o.items.reduce((q, i) => q + i.quantity, 0),
@@ -168,8 +173,34 @@ export function computeSalesSummary(orders: Order[]): SalesSummary {
   );
   const averageTransaction =
     transactionCount > 0 ? totalSales / transactionCount : 0;
+  const methodMap = new Map<PaymentMethod, { amount: number; count: number }>();
+  for (const order of orders) {
+    const payments =
+      order.payments && order.payments.length > 0
+        ? order.payments
+        : [{ method: order.paymentMethod, amount: order.total }];
+    for (const line of payments) {
+      const current = methodMap.get(line.method) ?? { amount: 0, count: 0 };
+      current.amount += line.amount;
+      current.count += 1;
+      methodMap.set(line.method, current);
+    }
+  }
 
-  return { totalSales, transactionCount, totalItemsSold, averageTransaction };
+  return {
+    totalSales,
+    transactionCount,
+    totalItemsSold,
+    averageTransaction,
+    totalDiscount,
+    paymentMethodTotals: Array.from(methodMap.entries())
+      .map(([method, value]) => ({
+        method,
+        amount: value.amount,
+        count: value.count,
+      }))
+      .sort((a, b) => b.amount - a.amount),
+  };
 }
 
 /**

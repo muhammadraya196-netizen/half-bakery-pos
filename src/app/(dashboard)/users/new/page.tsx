@@ -35,6 +35,7 @@ export default function NewUserPage() {
         role: data.role,
         status: data.status,
         avatar: data.avatar || undefined,
+        menuAccess: data.menuAccess,
       });
       toast.success("User dibuat", `${data.name} berhasil ditambahkan.`);
       router.push("/users");

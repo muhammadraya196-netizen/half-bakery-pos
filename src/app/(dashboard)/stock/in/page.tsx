@@ -19,16 +19,15 @@ export default function StockInPage() {
 
   return (
     <>
-      <Header title="Stok Masuk" description="Catat penerimaan stok dari supplier" />
+      <Header title="Stok Masuk" description="Catat penerimaan stok produk" />
       <div className="p-6">
-        <Card className="max-w-3xl">
+        <Card className="max-w-5xl">
           <CardHeader>
             <CardTitle>Form Stok Masuk</CardTitle>
           </CardHeader>
           <CardContent>
             <StockInForm
               onCancel={() => router.push("/stock")}
-              onSuccess={() => router.push("/stock/history")}
             />
           </CardContent>
         </Card>

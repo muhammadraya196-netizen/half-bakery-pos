@@ -1,4 +1,10 @@
-export type UserRole = "admin" | "finance" | "cashier" | "manager";
+export type UserRole =
+  | "admin"
+  | "finance"
+  | "cashier"
+  | "manager"
+  | "supervisor"
+  | "pic_gudang";
 
 export type UserStatus = "active" | "inactive";
 
@@ -11,6 +17,8 @@ export interface User {
   username?: string;
   phone?: string;
   status?: UserStatus;
+  menuAccess?: string[];
+  token?: string;
   createdAt?: string;
   lastLogin?: string;
 }
@@ -25,6 +33,7 @@ export interface ManagedUser {
   role: UserRole;
   status: UserStatus;
   avatar?: string;
+  menuAccess?: string[];
   createdAt: string;
   lastLogin?: string;
 }
@@ -63,6 +72,7 @@ export interface CreateUserPayload {
   role: UserRole;
   status: UserStatus;
   avatar?: string;
+  menuAccess?: string[];
 }
 
 /** Payload update user (password opsional). */
@@ -74,6 +84,7 @@ export interface UpdateUserPayload {
   role?: UserRole;
   status?: UserStatus;
   avatar?: string;
+  menuAccess?: string[];
 }
 
 /** Satu produk katalog di dalam paket promo bundling. */
@@ -216,6 +227,7 @@ export type SalesPeriod =
   | "today"
   | "yesterday"
   | "last7days"
+  | "last30days"
   | "thisWeek"
   | "thisMonth"
   | "lastMonth"
@@ -243,6 +255,8 @@ export interface SalesSummary {
   transactionCount: number;
   totalItemsSold: number;
   averageTransaction: number;
+  totalDiscount: number;
+  paymentMethodTotals: { method: PaymentMethod; amount: number; count: number }[];
 }
 
 /** Envelope respons Daftar Penjualan (paginasi + ringkasan). */
@@ -263,9 +277,111 @@ export type StockOutReason =
   | "Kadaluarsa"
   | "Sampel"
   | "Retur"
-  | "Lainnya";
+  | "Lainnya"
+  | "Produk Kedaluwarsa"
+  | "Kemasan Rusak"
+  | "Produk Tidak Layak Jual"
+  | "Kerusakan Lainnya"
+  | "Transfer Gudang ke Toko"
+  | "Penyesuaian Stok Toko"
+  | "Penyesuaian Stok Gudang";
 
 export type StockStatus = "safe" | "low" | "out";
+
+export type StoreStockStatusLabel = "Tersedia" | "Stok Menipis" | "Habis";
+
+export interface StoreStockItem {
+  productId: string;
+  name: string;
+  category: string;
+  sku: string;
+  storeStock: number;
+  warehouseStock: number;
+  minStock: number;
+  unit: string;
+  status: StockStatus;
+  statusLabel: StoreStockStatusLabel | string;
+  storeListed: boolean;
+  updatedAt: string;
+}
+
+export interface StoreStockResult {
+  data: StoreStockItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export type StockRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "processing"
+  | "awaiting_shipment"
+  | "shipped"
+  | "received"
+  | "completed"
+  | "cancelled";
+
+export interface StockRequestItem {
+  id: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  quantity: number;
+  approvedQuantity?: number;
+  shippedQuantity?: number;
+  receivedQuantity?: number;
+  warehouseStock?: number;
+  unit: string;
+}
+
+export interface StockRequest {
+  id: string;
+  requestNumber: string;
+  status: StockRequestStatus;
+  statusLabel: string;
+  requestedBy: string;
+  requestedByName: string;
+  reviewedBy?: string;
+  reviewedByName?: string;
+  note?: string;
+  reviewNote?: string;
+  reviewedAt?: string;
+  shippedAt?: string;
+  receivedAt?: string;
+  shippedByName?: string;
+  receivedByName?: string;
+  items: StockRequestItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockRequestResult {
+  data: StockRequest[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface DamageHistoryItem {
+  id: string;
+  transactionNumber: string;
+  createdAt: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  reason: string;
+  note?: string;
+  officerName: string;
+}
+
+export interface DamageHistoryResult {
+  data: DamageHistoryItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
 
 /** Satu baris audit pergerakan stok. Bersifat append-only (tidak dapat diedit). */
 export interface StockMovement {
@@ -302,6 +418,10 @@ export interface StockMovementInput {
   note?: string;
   officerId: string;
   officerName: string;
+  /** Dipakai untuk mencocokkan petugas dengan user di API. */
+  officerEmail?: string;
+  /** Role sesi untuk RBAC backend (X-User-Role). */
+  officerRole?: UserRole;
 }
 
 export interface StockQuery {

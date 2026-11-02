@@ -27,6 +27,11 @@ export function SalesChart({ data }: SalesChartProps) {
         <CardTitle>Analitik Penjualan</CardTitle>
       </CardHeader>
       <CardContent>
+        {data.salesByDay.length === 0 && data.salesByCategory.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">
+            Belum ada data analitik.
+          </p>
+        ) : (
         <Tabs defaultValue="revenue">
           <TabsList>
             <TabsTrigger value="revenue">Pendapatan</TabsTrigger>
@@ -104,6 +109,7 @@ export function SalesChart({ data }: SalesChartProps) {
             </ResponsiveContainer>
           </TabsContent>
         </Tabs>
+        )}
       </CardContent>
     </Card>
   );

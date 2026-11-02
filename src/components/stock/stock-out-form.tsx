@@ -12,11 +12,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useProducts } from "@/hooks/use-products";
-import { useCreateStockMovement } from "@/hooks/use-stock";
+import { useCreateStockMovement, useStockProducts } from "@/hooks/use-stock";
 import { useSessionStore } from "@/stores/session-store";
 import { toast } from "@/stores/toast-store";
-import { STOCK_OUT_REASONS } from "@/lib/stock-data";
 import { formatDate } from "@/lib/utils";
 import type { StockOutReason } from "@/types";
 
@@ -25,15 +23,24 @@ interface StockOutFormProps {
   onSuccess?: () => void;
 }
 
+const DAMAGE_REASONS: StockOutReason[] = [
+  "Produk Rusak",
+  "Produk Kedaluwarsa",
+  "Kemasan Rusak",
+  "Produk Tidak Layak Jual",
+  "Kerusakan Lainnya",
+];
+
 const EMPTY = {
   productId: "",
   quantity: "",
-  reason: "Penjualan" as StockOutReason,
+  reason: "Produk Rusak" as StockOutReason,
   note: "",
+  unit: "pcs",
 };
 
 export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
-  const { data: products } = useProducts();
+  const { data: products } = useStockProducts();
   const user = useSessionStore((s) => s.user);
   const createMovement = useCreateStockMovement();
 
@@ -47,7 +54,7 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
   const availableStock = selectedProduct?.stock ?? 0;
   const quantity = Number(form.quantity) || 0;
 
-  const setField = (key: keyof typeof EMPTY, value: string) => {
+  const setField = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: "" }));
   };
@@ -55,9 +62,11 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
   const validate = () => {
     const next: Record<string, string> = {};
     if (!form.productId) next.productId = "Produk wajib dipilih";
-    if (quantity <= 0) next.quantity = "Jumlah harus lebih dari 0";
+    if (quantity <= 0) next.quantity = "Jumlah stok rusak harus lebih dari 0";
     else if (quantity > availableStock)
-      next.quantity = `Stok tidak mencukupi. Stok tersedia: ${availableStock}`;
+      next.quantity = `Stok rusak tidak boleh melebihi stok toko (${availableStock})`;
+    if (!form.reason) next.reason = "Alasan kerusakan wajib dipilih";
+    if (!form.note.trim()) next.note = "Keterangan kerusakan wajib diisi";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -69,21 +78,24 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate() || !user) return;
+    if (createMovement.isPending || !validate() || !user) return;
 
     try {
       await createMovement.mutateAsync({
         type: "out",
         productId: form.productId,
         quantity,
+        unit: form.unit || "pcs",
         reason: form.reason,
-        note: form.note || undefined,
+        note: form.note.trim(),
         officerId: user.id,
         officerName: user.name,
+        officerEmail: user.email,
+        officerRole: user.role,
       });
       toast.success(
-        "Stok keluar tersimpan",
-        `${quantity} ${selectedProduct?.name ?? ""} dikeluarkan (${form.reason}).`
+        "Stok rusak tersimpan",
+        `${quantity} ${selectedProduct?.name ?? ""} dikurangi dari stok toko.`
       );
       handleReset();
       onSuccess?.();
@@ -99,16 +111,16 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label className="text-xs">Nomor Transaksi</Label>
+          <Label className="text-xs">Nomor Pencatatan</Label>
           <Input value="(otomatis saat disimpan)" disabled className="text-sm" />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Tanggal</Label>
+          <Label className="text-xs">Tanggal Pencatatan</Label>
           <Input value={formatDate(new Date())} disabled className="text-sm" />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Produk *</Label>
+          <Label className="text-xs">Nama Produk *</Label>
           <Select value={form.productId} onValueChange={(v) => setField("productId", v)}>
             <SelectTrigger className="text-sm">
               <SelectValue placeholder="Pilih produk" />
@@ -116,7 +128,7 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
             <SelectContent>
               {(products ?? []).map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.name} (stok: {p.stock})
+                  {p.name} (stok toko: {p.stock})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -127,12 +139,12 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Stok Tersedia</Label>
+          <Label className="text-xs">Stok Toko Tersedia</Label>
           <Input value={String(availableStock)} disabled className="text-sm" />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Jumlah Keluar *</Label>
+          <Label className="text-xs">Stok Rusak *</Label>
           <Input
             type="number"
             min={1}
@@ -148,7 +160,22 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Alasan *</Label>
+          <Label className="text-xs">Satuan</Label>
+          <Select value={form.unit} onValueChange={(v) => setField("unit", v)}>
+            <SelectTrigger className="text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pcs">pcs</SelectItem>
+              <SelectItem value="box">box</SelectItem>
+              <SelectItem value="pack">pack</SelectItem>
+              <SelectItem value="lusin">lusin</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-xs">Alasan Kerusakan *</Label>
           <Select
             value={form.reason}
             onValueChange={(v) => setField("reason", v as StockOutReason)}
@@ -157,28 +184,34 @@ export function StockOutForm({ onCancel, onSuccess }: StockOutFormProps) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {STOCK_OUT_REASONS.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
+              {DAMAGE_REASONS.map((reason) => (
+                <SelectItem key={reason} value={reason}>
+                  {reason}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {errors.reason && (
+            <p className="text-xs text-destructive">{errors.reason}</p>
+          )}
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Petugas Input</Label>
+          <Label className="text-xs">Dicatat oleh</Label>
           <Input value={user?.name ?? ""} disabled className="text-sm" />
         </div>
 
         <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs">Keterangan</Label>
+          <Label className="text-xs">Keterangan Kerusakan *</Label>
           <Input
             value={form.note}
             onChange={(e) => setField("note", e.target.value)}
-            placeholder="Opsional"
+            placeholder="Contoh: kemasan pecah, tidak layak jual"
             className="text-sm"
           />
+          {errors.note && (
+            <p className="text-xs text-destructive">{errors.note}</p>
+          )}
         </div>
       </div>
 

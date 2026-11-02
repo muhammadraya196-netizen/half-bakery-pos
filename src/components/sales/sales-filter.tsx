@@ -15,11 +15,9 @@ export const PERIOD_OPTIONS: { value: SalesPeriod; label: string }[] = [
   { value: "today", label: "Hari Ini" },
   { value: "yesterday", label: "Kemarin" },
   { value: "last7days", label: "7 Hari Terakhir" },
-  { value: "thisWeek", label: "Minggu Ini" },
+  { value: "last30days", label: "30 Hari Terakhir" },
   { value: "thisMonth", label: "Bulan Ini" },
-  { value: "lastMonth", label: "Bulan Lalu" },
-  { value: "thisYear", label: "Tahun Ini" },
-  { value: "custom", label: "Custom Range" },
+  { value: "custom", label: "Rentang Tanggal Khusus" },
 ];
 
 export const SALES_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;

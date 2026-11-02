@@ -1,11 +1,18 @@
 import { z } from "zod";
+import { ALL_MENU_KEYS } from "@/lib/menu-access";
 
-const roleEnum = z.enum(["admin", "finance", "cashier"], {
-  message: "Role wajib dipilih",
-});
+const roleEnum = z.enum(
+  ["admin", "finance", "cashier", "manager", "supervisor", "pic_gudang"],
+  { message: "Role wajib dipilih" }
+);
 const statusEnum = z.enum(["active", "inactive"], {
   message: "Status wajib dipilih",
 });
+
+const menuAccessSchema = z
+  .array(z.enum(ALL_MENU_KEYS))
+  .optional()
+  .default([]);
 
 const baseUserFields = {
   name: z.string().min(1, "Nama wajib diisi").max(100),
@@ -23,6 +30,7 @@ const baseUserFields = {
   role: roleEnum,
   status: statusEnum,
   avatar: z.string().optional().or(z.literal("")),
+  menuAccess: menuAccessSchema,
 };
 
 /** Skema tambah user (password wajib). */
@@ -48,13 +56,10 @@ export const editUserSchema = z
       .or(z.literal("")),
     confirmPassword: z.string().optional().or(z.literal("")),
   })
-  .refine(
-    (d) => !d.password || d.password === d.confirmPassword,
-    {
-      message: "Password dan konfirmasi tidak sama",
-      path: ["confirmPassword"],
-    }
-  );
+  .refine((d) => !d.password || d.password === d.confirmPassword, {
+    message: "Password dan konfirmasi tidak sama",
+    path: ["confirmPassword"],
+  });
 
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
 export type EditUserFormData = z.infer<typeof editUserSchema>;

@@ -27,6 +27,7 @@ export function parseRupiahInput(value: string): number {
 
 export function formatDate(date: string | Date): string {
   return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Makassar",
     day: "numeric",
     month: "short",
     year: "numeric",

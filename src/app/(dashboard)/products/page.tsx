@@ -97,13 +97,24 @@ export default function ProductsPage() {
   };
 
   const handleSubmit = async (formData: ProductFormData) => {
-    if (editingProduct) {
-      await updateProduct.mutateAsync({ id: editingProduct.id, data: formData });
-    } else {
-      await createProduct.mutateAsync(formData);
+    try {
+      if (editingProduct) {
+        await updateProduct.mutateAsync({
+          id: editingProduct.id,
+          data: formData,
+        });
+      } else {
+        await createProduct.mutateAsync(formData);
+      }
+      setDialogOpen(false);
+      setEditingProduct(null);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan produk. Periksa koneksi API."
+      );
     }
-    setDialogOpen(false);
-    setEditingProduct(null);
   };
 
   const showEmpty = !isLoading && !isError && products.length === 0;

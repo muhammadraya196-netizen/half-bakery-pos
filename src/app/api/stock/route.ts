@@ -60,13 +60,6 @@ export async function POST(request: Request) {
       );
     }
 
-    if (parsed.data.type === "in" && !parsed.data.supplier) {
-      return NextResponse.json(
-        { message: "Supplier wajib dipilih" },
-        { status: 400 }
-      );
-    }
-
     const movement = await createStockMovement(parsed.data);
     return NextResponse.json(movement, { status: 201 });
   } catch (err) {

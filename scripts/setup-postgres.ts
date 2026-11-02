@@ -221,43 +221,46 @@ async function seed(client: Client) {
       );
     }
 
-    for (const bundle of PROMO_BUNDLING_PRODUCTS) {
-      if (bundle.originalPrice === undefined) {
-        throw new Error(`Paket ${bundle.id} tidak punya harga awal`);
-      }
-      await client.query(
-        `INSERT INTO promo_bundles (
-           id, sku, name, description, price, original_price, promo_label, image, created_at, updated_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [
-          bundle.id,
-          bundle.sku,
-          bundle.name,
-          bundle.description,
-          bundle.price,
-          bundle.originalPrice,
-          bundle.promoLabel ?? bundle.name,
-          bundle.image ?? null,
-          bundle.createdAt,
-          bundle.updatedAt,
-        ]
-      );
-      const components = bundle.bundleComponents ?? [];
-      for (let index = 0; index < components.length; index += 1) {
-        const part = components[index];
+    // Skip paket bundling bila katalog kosong (komponen butuh product_id).
+    if (mockProducts.length > 0) {
+      for (const bundle of PROMO_BUNDLING_PRODUCTS) {
+        if (bundle.originalPrice === undefined) {
+          throw new Error(`Paket ${bundle.id} tidak punya harga awal`);
+        }
         await client.query(
-          `INSERT INTO promo_bundle_components (bundle_id, product_id, quantity, sort_order)
-           VALUES ($1, $2, $3, $4)`,
-          [bundle.id, part.productId, part.quantity, index]
+          `INSERT INTO promo_bundles (
+             id, sku, name, description, price, original_price, promo_label, image, created_at, updated_at
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            bundle.id,
+            bundle.sku,
+            bundle.name,
+            bundle.description,
+            bundle.price,
+            bundle.originalPrice,
+            bundle.promoLabel ?? bundle.name,
+            bundle.image ?? null,
+            bundle.createdAt,
+            bundle.updatedAt,
+          ]
         );
-      }
-      const labels = bundle.bundleItems ?? [];
-      for (let index = 0; index < labels.length; index += 1) {
-        await client.query(
-          `INSERT INTO promo_bundle_labels (bundle_id, sort_order, label)
-           VALUES ($1, $2, $3)`,
-          [bundle.id, index, labels[index]]
-        );
+        const components = bundle.bundleComponents ?? [];
+        for (let index = 0; index < components.length; index += 1) {
+          const part = components[index];
+          await client.query(
+            `INSERT INTO promo_bundle_components (bundle_id, product_id, quantity, sort_order)
+             VALUES ($1, $2, $3, $4)`,
+            [bundle.id, part.productId, part.quantity, index]
+          );
+        }
+        const labels = bundle.bundleItems ?? [];
+        for (let index = 0; index < labels.length; index += 1) {
+          await client.query(
+            `INSERT INTO promo_bundle_labels (bundle_id, sort_order, label)
+             VALUES ($1, $2, $3)`,
+            [bundle.id, index, labels[index]]
+          );
+        }
       }
     }
 
@@ -300,11 +303,13 @@ async function seed(client: Client) {
           landing?.gradient ?? null,
         ]
       );
-      for (const productId of targetProducts) {
-        await client.query(
-          "INSERT INTO promo_products (promo_id, product_id) VALUES ($1, $2)",
-          [promo.landingId, productId]
-        );
+      if (mockProducts.length > 0) {
+        for (const productId of targetProducts) {
+          await client.query(
+            "INSERT INTO promo_products (promo_id, product_id) VALUES ($1, $2)",
+            [promo.landingId, productId]
+          );
+        }
       }
     }
 

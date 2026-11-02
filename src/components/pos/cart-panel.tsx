@@ -115,6 +115,7 @@ export function CartPanel() {
         payments: payment.resolved,
         cashierId: user.id,
         cashierName: user.name,
+        cashierEmail: user.email,
         customerName: customerName || undefined,
         notes: notes || undefined,
         ...(payment.cashReceived !== undefined && {
@@ -123,12 +124,17 @@ export function CartPanel() {
         changeAmount: payment.changeAmount,
       });
 
+      if (!order.id || !order.orderNumber) {
+        throw new Error("Order belum tersimpan di database");
+      }
       clearCart();
       const changeText =
         order.changeAmount
           ? ` Kembalian ${formatCurrency(order.changeAmount)}.`
           : "";
-      setSuccessMessage(`Pesanan ${order.orderNumber} berhasil!${changeText}`);
+      setSuccessMessage(
+        `Pesanan ${order.orderNumber} tersimpan di database.${changeText}`
+      );
       setTimeout(() => setSuccessMessage(""), 5000);
     } catch (error) {
       const message =
@@ -168,26 +174,21 @@ export function CartPanel() {
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4">
-            <div className="flex flex-col gap-3 pb-3">
+            <div className="flex flex-col pb-2">
               {items.map((item) => (
                 <div
                   key={item.product.id}
-                  className="flex shrink-0 items-start gap-3 rounded-xl border border-border/50 bg-white p-3"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border/40 py-2"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium leading-tight">
                       {item.product.name}
                     </p>
-                    {item.product.isPromoBundling && item.product.bundleItems && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.product.bundleItems.join(" · ")}
-                      </p>
-                    )}
-                    <p className="text-sm font-semibold text-primary">
-                      {formatCurrency(item.product.price)}
+                    <p className="text-xs text-muted-foreground">
+                      {formatCurrency(item.product.price)} / item
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex items-center gap-1">
                     <Button
                       variant="outline"
                       size="icon"
@@ -198,7 +199,7 @@ export function CartPanel() {
                     >
                       <Minus className="h-3 w-3" />
                     </Button>
-                    <span className="w-8 shrink-0 text-center text-sm font-medium tabular-nums">
+                    <span className="w-6 text-center text-sm font-medium tabular-nums">
                       {item.quantity}
                     </span>
                     <Button
@@ -212,6 +213,9 @@ export function CartPanel() {
                     >
                       <Plus className="h-3 w-3" />
                     </Button>
+                    <span className="w-20 text-right text-sm font-semibold tabular-nums">
+                      {formatCurrency(item.product.price * item.quantity)}
+                    </span>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -228,7 +232,7 @@ export function CartPanel() {
         )}
       </CardContent>
 
-      <CardFooter className="flex max-h-[52%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t bg-cream/20 p-4">
+      <CardFooter className="flex shrink-0 flex-col gap-2 overflow-visible border-t bg-cream/20 p-3">
         <div className="w-full space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -417,69 +421,27 @@ export function CartPanel() {
 
         <Separator />
 
-        <div className="w-full space-y-1.5 rounded-xl bg-white p-3 text-sm shadow-sm border border-border/40">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-            Ringkasan Pembayaran
-          </p>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="tabular-nums">{formatCurrency(subtotal)}</span>
+        <div className="w-full space-y-1 rounded-xl border border-border/40 bg-white p-2.5 text-sm">
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Subtotal + pajak</span>
+            <span className="tabular-nums">{formatCurrency(subtotal + tax)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Pajak (10%)</span>
-            <span className="tabular-nums">{formatCurrency(tax)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Diskon</span>
-            <span
-              className={cn(
-                "tabular-nums",
-                discount > 0 && "text-emerald-600"
-              )}
-            >
-              {discount > 0 ? `-${formatCurrency(discount)}` : formatCurrency(0)}
-            </span>
-          </div>
-          <Separator className="my-1" />
+          {discount > 0 && (
+            <div className="flex justify-between text-xs text-emerald-600">
+              <span>Diskon</span>
+              <span className="tabular-nums">-{formatCurrency(discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-base font-bold">
             <span>Total</span>
             <span className="text-primary tabular-nums">
               {formatCurrency(total)}
             </span>
           </div>
-
-          <div className="flex justify-between pt-1">
-            <span className="text-muted-foreground">Total Dibayar</span>
-            <span className="font-semibold tabular-nums">
-              {formatCurrency(payment.totalPaid)}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Sisa</span>
-            <span
-              className={cn(
-                "font-semibold tabular-nums",
-                payment.remaining > 0 && "text-destructive"
-              )}
-            >
-              {formatCurrency(payment.remaining)}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Status</span>
-            <span
-              className={cn(
-                "font-semibold",
-                payment.isPaid ? "text-emerald-700" : "text-muted-foreground"
-              )}
-            >
-              {payment.isPaid ? "✓ Lunas" : "Belum Lunas"}
-            </span>
-          </div>
           {changeAmount > 0 && (
-            <div className="flex justify-between text-emerald-700">
-              <span className="font-medium">Kembalian</span>
-              <span className="font-bold tabular-nums">
+            <div className="flex justify-between text-xs text-emerald-700">
+              <span>Kembalian</span>
+              <span className="font-semibold tabular-nums">
                 {formatCurrency(changeAmount)}
               </span>
             </div>

@@ -41,6 +41,7 @@ export default function EditUserPage() {
           avatar: form.avatar || undefined,
           password: form.password || undefined,
           confirmPassword: form.confirmPassword || undefined,
+          menuAccess: form.menuAccess,
         },
       });
       toast.success("User diperbarui", `${form.name} berhasil disimpan.`);

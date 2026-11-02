@@ -16,9 +16,9 @@ const statusConfig: Record<
   StockStatus,
   { label: string; variant: "success" | "warning" | "destructive" }
 > = {
-  safe: { label: "🟢 Aman", variant: "success" },
-  low: { label: "🟡 Hampir Habis", variant: "warning" },
-  out: { label: "🔴 Habis", variant: "destructive" },
+  safe: { label: "Tersedia", variant: "success" },
+  low: { label: "Stok Menipis", variant: "warning" },
+  out: { label: "Habis", variant: "destructive" },
 };
 
 export function StockStatusBadge({ status }: { status: StockStatus }) {

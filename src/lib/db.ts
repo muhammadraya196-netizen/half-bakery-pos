@@ -840,17 +840,19 @@ export async function createStockMovement(
     let supplierId: string | null = null;
     let supplierName: string | null = null;
     if (input.type === "in") {
-      if (!input.supplier) throw new StockError("Supplier wajib dipilih");
       if (input.purchasePrice !== undefined && input.purchasePrice < 0) {
         throw new StockError("Harga beli tidak boleh negatif");
       }
-      const supplier = await client.query<{ id: string; name: string }>(
-        "SELECT id, name FROM suppliers WHERE name = $1",
-        [input.supplier]
-      );
-      if (!supplier.rows[0]) throw new StockError("Supplier tidak ditemukan");
-      supplierId = supplier.rows[0].id;
-      supplierName = supplier.rows[0].name;
+      // Supplier opsional (halaman Stok Masuk tidak lagi mengisi field ini).
+      if (input.supplier) {
+        const supplier = await client.query<{ id: string; name: string }>(
+          "SELECT id, name FROM suppliers WHERE name = $1",
+          [input.supplier]
+        );
+        if (!supplier.rows[0]) throw new StockError("Supplier tidak ditemukan");
+        supplierId = supplier.rows[0].id;
+        supplierName = supplier.rows[0].name;
+      }
     } else if (input.quantity > product.stock) {
       throw new StockError(`Stok tidak mencukupi. Stok tersedia: ${product.stock}`);
     }
