@@ -151,6 +151,9 @@ export function mapStockProduct(value: unknown): Product {
     isCustomerFavorite: Boolean(raw.isCustomerFavorite),
     badge,
     minStock: optionalNumber(raw.minStock),
+    ...(raw.warehouseStock != null
+      ? { warehouseStock: num(raw.warehouseStock) }
+      : {}),
     createdAt: text(raw.createdAt),
     updatedAt: text(raw.updatedAt),
   };

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { PackageX } from "lucide-react";
 import { Header } from "@/components/layout/header";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { StockOutForm } from "@/components/stock/stock-out-form";
+import { StockOutModal } from "@/components/stock/stock-out-modal";
 import { useDamageHistory } from "@/hooks/use-stock";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -13,9 +14,9 @@ import { formatDate } from "@/lib/utils";
 import { getPeriodRange } from "@/lib/services/sales-service";
 
 export default function StockOutPage() {
-  const router = useRouter();
   const { canManageStoreStock } = usePermissions();
   const [searchInput, setSearchInput] = useState("");
+  const [damageOpen, setDamageOpen] = useState(false);
   const debouncedSearch = useDebounce(searchInput, 350);
   const range = useMemo(() => getPeriodRange("thisMonth"), []);
 
@@ -41,25 +42,23 @@ export default function StockOutPage() {
     <>
       <Header
         title="Stok Rusak"
-        description="Catat produk rusak/tidak layak jual. Mengurangi Stok Toko, bukan omzet penjualan."
+        description="Riwayat produk rusak/tidak layak jual. Form pencatatan dibuka lewat popup."
       />
       <div className="space-y-6 p-6">
-        {canManageStoreStock ? (
-          <Card className="max-w-3xl">
-            <CardHeader>
-              <CardTitle>Form Stok Rusak</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StockOutForm
-                onCancel={() => router.push("/stock/store")}
-                onSuccess={() => refetch()}
-              />
-            </CardContent>
-          </Card>
-        ) : (
+        {canManageStoreStock && (
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setDamageOpen(true)}>
+              <PackageX className="mr-1.5 h-4 w-4" />
+              + Stok Rusak
+            </Button>
+          </div>
+        )}
+
+        {!canManageStoreStock && (
           <Card>
             <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              Kasir hanya dapat melihat riwayat. Pencatatan stok rusak dilakukan Supervisor.
+              Kasir hanya dapat melihat riwayat. Pencatatan stok rusak dilakukan
+              Supervisor.
             </CardContent>
           </Card>
         )}
@@ -76,10 +75,12 @@ export default function StockOutPage() {
           </CardHeader>
           <CardContent>
             {isLoading && (
-              <p className="text-sm text-muted-foreground py-6 text-center">Memuat…</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Memuat…
+              </p>
             )}
             {!isLoading && rows.length === 0 && (
-              <p className="text-sm text-muted-foreground py-6 text-center">
+              <p className="py-6 text-center text-sm text-muted-foreground">
                 Belum ada pencatatan stok rusak.
               </p>
             )}
@@ -91,7 +92,7 @@ export default function StockOutPage() {
                       <th className="py-2 pr-3 font-medium">No. Pencatatan</th>
                       <th className="py-2 pr-3 font-medium">Tanggal</th>
                       <th className="py-2 pr-3 font-medium">Produk</th>
-                      <th className="py-2 pr-3 font-medium text-right">Jumlah</th>
+                      <th className="py-2 pr-3 text-right font-medium">Jumlah</th>
                       <th className="py-2 pr-3 font-medium">Alasan</th>
                       <th className="py-2 font-medium">Supervisor</th>
                     </tr>
@@ -125,6 +126,12 @@ export default function StockOutPage() {
           </CardContent>
         </Card>
       </div>
+
+      <StockOutModal
+        open={damageOpen}
+        onOpenChange={setDamageOpen}
+        onSuccess={() => refetch()}
+      />
     </>
   );
 }

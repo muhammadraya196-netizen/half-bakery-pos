@@ -1,4 +1,4 @@
-import { STOCK_API_BASE } from "@/lib/api/stock-api";
+import { API_BASE_URL } from "@/lib/api";
 import { getAuthHeaders } from "@/lib/auth-headers";
 import type {
   DamageHistoryItem,
@@ -11,6 +11,9 @@ import type {
   StockStatus,
   UserRole,
 } from "@/types";
+
+/** Same-origin ke Next.js proxy → API Go (hindari CORS/hang ke :8080). */
+const INVENTORY_API_BASE = API_BASE_URL;
 
 export interface ActorHeaders {
   id: string;
@@ -46,23 +49,62 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
+function authErrorMessage(raw: string, status: number): string {
+  const message = raw.trim();
+  if (
+    /pengguna tidak ditemukan/i.test(message) ||
+    /identitas pengguna wajib/i.test(message) ||
+    /sesi tidak valid/i.test(message) ||
+    /sesi berakhir/i.test(message) ||
+    status === 401
+  ) {
+    return "Sesi login tidak valid untuk server stok. Silakan login ulang.";
+  }
+  return message || `HTTP ${status}`;
+}
+
 async function inventoryRequest<T>(
   path: string,
   init?: RequestInit,
   actor?: ActorHeaders
 ): Promise<T> {
+  const auth = actorHeaders(actor);
+  if (!("Authorization" in auth)) {
+    throw new Error("Sesi login tidak valid untuk server stok. Silakan login ulang.");
+  }
   const headers: HeadersInit = {
     ...(init?.headers ?? {}),
-    ...actorHeaders(actor),
+    ...auth,
   };
-  const response = await fetch(`${STOCK_API_BASE}${path}`, { ...init, headers });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch(`${INVENTORY_API_BASE}${path}`, {
+      ...init,
+      headers,
+      signal: init?.signal ?? controller.signal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    const aborted =
+      error instanceof Error &&
+      (error.name === "AbortError" || /aborted|timeout/i.test(error.message));
+    throw new Error(
+      aborted
+        ? "Koneksi stok timeout. Pastikan API Go (:8080) berjalan, lalu coba lagi."
+        : "Tidak dapat terhubung ke server stok. Pastikan API Go (:8080) berjalan."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: "Request failed" }));
     const message =
       error && typeof error === "object" && "message" in error
         ? String((error as { message?: unknown }).message || "")
         : "";
-    throw new Error(message || `HTTP ${response.status}`);
+    throw new Error(authErrorMessage(message, response.status));
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -73,6 +115,11 @@ function mapStoreItem(value: unknown): StoreStockItem {
   const status = text(raw.status);
   const stockStatus: StockStatus =
     status === "out" || status === "low" || status === "safe" ? status : "safe";
+  const price = raw.price == null || raw.price === "" ? undefined : num(raw.price);
+  const image = optionalText(raw.image);
+  const totalIn = raw.totalIn == null || raw.totalIn === "" ? undefined : num(raw.totalIn);
+  const totalOut =
+    raw.totalOut == null || raw.totalOut === "" ? undefined : num(raw.totalOut);
   return {
     productId: text(raw.productId),
     name: text(raw.name),
@@ -86,6 +133,10 @@ function mapStoreItem(value: unknown): StoreStockItem {
     statusLabel: text(raw.statusLabel) || "Tersedia",
     storeListed: Boolean(raw.storeListed),
     updatedAt: text(raw.updatedAt),
+    ...(price !== undefined ? { price } : {}),
+    ...(image ? { image } : {}),
+    ...(totalIn !== undefined ? { totalIn } : {}),
+    ...(totalOut !== undefined ? { totalOut } : {}),
   };
 }
 
@@ -196,11 +247,40 @@ export const inventoryApi = {
     );
   },
 
+  /** Atur stok minimum — hanya Supervisor (dicek di proxy + API). */
+  setMinStock(
+    payload: { productId: string; minStock: number },
+    actor: ActorHeaders
+  ) {
+    return inventoryRequest(
+      "/api/inventory/store/min-stock",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+      actor
+    );
+  },
+
   unlistStore(productId: string, reason: string, actor: ActorHeaders) {
     return inventoryRequest(
       `/api/inventory/store/${encodeURIComponent(productId)}`,
       {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      },
+      actor
+    );
+  },
+
+  /** Soft-void stok rusak / penyesuaian stok toko (Supervisor). */
+  voidStoreMovement(id: string, reason: string, actor: ActorHeaders) {
+    return inventoryRequest(
+      `/api/inventory/movements/${encodeURIComponent(id)}/void`,
+      {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason }),
       },

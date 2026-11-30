@@ -55,6 +55,7 @@ export function defaultMenuAccess(role: UserRole): MenuKey[] {
         "stock_store",
         "stock_request",
         "stock_damage",
+        "stock_report",
         "settings",
       ];
     case "pic_gudang":

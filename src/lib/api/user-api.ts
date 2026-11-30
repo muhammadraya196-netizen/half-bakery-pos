@@ -1,4 +1,3 @@
-import { STOCK_API_BASE } from "@/lib/api/stock-api";
 import { getAuthHeaders } from "@/lib/auth-headers";
 import type {
   ManagedUser,
@@ -8,6 +7,9 @@ import type {
   CreateUserPayload,
   UpdateUserPayload,
 } from "@/types";
+
+/** Same-origin Next proxy → API Go (hindari CORS / hang ke :8080). */
+const USERS_API_BASE = "";
 
 function buildUserQueryString(query: UserQuery): string {
   const params = new URLSearchParams();
@@ -26,7 +28,28 @@ async function userRequest<T>(path: string, init?: RequestInit): Promise<T> {
     ...(init?.headers ?? {}),
     ...getAuthHeaders(),
   };
-  const response = await fetch(`${STOCK_API_BASE}${path}`, { ...init, headers });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch(`${USERS_API_BASE}${path}`, {
+      ...init,
+      headers,
+      signal: init?.signal ?? controller.signal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    const aborted =
+      error instanceof Error &&
+      (error.name === "AbortError" || /aborted|timeout/i.test(error.message));
+    throw new Error(
+      aborted
+        ? "Koneksi user timeout. Pastikan API Go (:8080) berjalan."
+        : "Tidak dapat terhubung ke server user. Pastikan API Go (:8080) berjalan."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: "Request failed" }));
     const message =

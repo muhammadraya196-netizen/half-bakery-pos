@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { Header } from "@/components/layout/header";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StockFilter, type StockPeriod } from "@/components/stock/stock-filter";
 import { StockHistoryTable } from "@/components/stock/stock-history-table";
 import { ProductPagination } from "@/components/products/product-pagination";
 import { useStockMovements, useStockProducts } from "@/hooks/use-stock";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useDebounce } from "@/hooks/use-debounce";
 import { getPeriodRange } from "@/lib/services/sales-service";
 import { cn } from "@/lib/utils";
@@ -17,6 +20,8 @@ import type { StockMovementType, StockQuery } from "@/types";
 const DEFAULT_LIMIT = 10;
 
 export default function StockHistoryPage() {
+  const { canViewStockHistory } = usePermissions();
+
   useEffect(() => {
     const prev = document.title;
     document.title = "Riwayat Pergerakan Stok | HALF Bakery POS";
@@ -69,6 +74,31 @@ export default function StockHistoryPage() {
   const movements = data?.data ?? [];
   const total = data?.total ?? 0;
   const isEmpty = !isLoading && total === 0;
+
+  if (!canViewStockHistory) {
+    return (
+      <>
+        <Header
+          title="Riwayat Pergerakan Stok"
+          description="Seluruh histori stok masuk & keluar (audit log)"
+        />
+        <div className="p-6">
+          <Card>
+            <CardContent className="space-y-3 py-10 text-center">
+              <p className="font-medium">Akses ditolak</p>
+              <p className="text-sm text-muted-foreground">
+                Kasir hanya dapat melihat stok terkini di Stok Toko dan POS.
+                Riwayat pergerakan tersedia untuk Supervisor.
+              </p>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/stock/store">Ke Stok Toko</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

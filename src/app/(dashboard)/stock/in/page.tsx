@@ -2,36 +2,18 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/layout/header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StockInForm } from "@/components/stock/stock-in-form";
 
+/** Form Tambah Stok sekarang popup di Dashboard Stok. */
 export default function StockInPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const prev = document.title;
-    document.title = "Stok Masuk | HALF Bakery POS";
-    return () => {
-      document.title = prev;
-    };
-  }, []);
+    router.replace("/stock");
+  }, [router]);
 
   return (
-    <>
-      <Header title="Stok Masuk" description="Catat penerimaan stok produk" />
-      <div className="p-6">
-        <Card className="max-w-5xl">
-          <CardHeader>
-            <CardTitle>Form Stok Masuk</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <StockInForm
-              onCancel={() => router.push("/stock")}
-            />
-          </CardContent>
-        </Card>
-      </div>
-    </>
+    <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
+      Mengalihkan ke Dashboard Stok…
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { mapStockProduct, STOCK_API_BASE } from "@/lib/api/stock-api";
+import { getAuthHeaders } from "@/lib/auth-headers";
 import type { Product, ProductQuery, PaginatedResponse } from "@/types";
 import type { ProductFormData } from "@/lib/validations/product";
 
@@ -25,7 +26,11 @@ export function buildProductQueryString(query: ProductQuery): string {
 }
 
 async function productRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${STOCK_API_BASE}${path}`, init);
+  const headers: HeadersInit = {
+    ...(init?.headers ?? {}),
+    ...getAuthHeaders(),
+  };
+  const response = await fetch(`${STOCK_API_BASE}${path}`, { ...init, headers });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: "Request failed" }));
     const message =
@@ -115,7 +120,10 @@ export const productApi = {
     return mapStockProduct(created);
   },
 
-  async update(id: string, data: Partial<ProductFormData>): Promise<Product> {
+  async update(
+    id: string,
+    data: Partial<ProductFormData> & { minStock?: number; image?: string }
+  ): Promise<Product> {
     const updated = await productRequest<unknown>(`/api/products/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

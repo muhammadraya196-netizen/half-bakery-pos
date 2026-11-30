@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { loginSchema } from "@/lib/validations/auth";
-import { STOCK_API_BASE } from "@/lib/api/stock-api";
+import { GO_API_BASE } from "@/lib/go-api";
+import { defaultMenuAccess } from "@/lib/menu-access";
+import type { UserRole } from "@/types";
 
 /**
  * Proxy login ke API Go (Railway Postgres).
- * Menghindari autentikasi ke DB lokal Next yang tidak berisi akun Kasir POS.
+ * Menghindari autentikasi ke DB lokal Next yang tidak berisi akun staff.
  */
 export async function POST(request: Request) {
   try {
@@ -23,19 +25,29 @@ export async function POST(request: Request) {
 
     let upstream: Response;
     try {
-      upstream = await fetch(`${STOCK_API_BASE}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          login: loginId,
-          email: loginId,
-          password,
-        }),
-        cache: "no-store",
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        upstream = await fetch(`${GO_API_BASE}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login: loginId,
+            email: loginId,
+            password,
+          }),
+          cache: "no-store",
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
     } catch {
       return NextResponse.json(
-        { message: "Terjadi gangguan pada server" },
+        {
+          message:
+            "Tidak dapat terhubung ke server login. Pastikan API Go (:8080) berjalan.",
+        },
         { status: 502 }
       );
     }
@@ -74,9 +86,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const menuAccess = Array.isArray(userRaw.menuAccess)
+    const role = String(userRaw.role || "") as UserRole;
+    let menuAccess = Array.isArray(userRaw.menuAccess)
       ? userRaw.menuAccess.map(String)
       : [];
+    // API lama mungkin belum mengirim menuAccess — isi default berdasarkan role.
+    if (menuAccess.length === 0 && role) {
+      menuAccess = defaultMenuAccess(role);
+    }
 
     if (menuAccess.length === 0) {
       return NextResponse.json(
@@ -92,7 +109,7 @@ export async function POST(request: Request) {
         name: String(userRaw.name || ""),
         email: String(userRaw.email || ""),
         username: userRaw.username ? String(userRaw.username) : undefined,
-        role: String(userRaw.role || ""),
+        role,
         menuAccess,
         token,
       },

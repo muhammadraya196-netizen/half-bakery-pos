@@ -57,11 +57,42 @@ export function canManageStoreStock(
   );
 }
 
+/**
+ * Request Stok ke Gudang: hanya Supervisor (dan Admin/Manager).
+ * Kasir tidak boleh meskipun menu_access diutak-atik.
+ */
 export function canRequestStock(
   role?: UserRole,
   menuAccess?: string[]
 ): boolean {
-  return menuOk(role, menuAccess, "stock_request");
+  if (!role) return false;
+  if (role === "cashier" || role === "pic_gudang" || role === "finance") {
+    return false;
+  }
+  if (role === "admin") return true;
+  return (
+    STOCK_SUPERVISOR_ROLES.includes(role) &&
+    menuOk(role, menuAccess, "stock_request")
+  );
+}
+
+/**
+ * Riwayat pergerakan stok: Supervisor/Admin/PIC — bukan Kasir.
+ * Kasir cukup melihat stok terkini di Stok Toko & POS.
+ */
+export function canViewStockHistory(
+  role?: UserRole,
+  menuAccess?: string[]
+): boolean {
+  if (!role) return false;
+  if (role === "cashier") return false;
+  if (role === "admin") return true;
+  return (
+    canManageStoreStock(role, menuAccess) ||
+    canViewWarehouse(role, menuAccess) ||
+    menuOk(role, menuAccess, "stock_report") ||
+    menuOk(role, menuAccess, "stock_damage")
+  );
 }
 
 export function canViewWarehouse(

@@ -21,7 +21,6 @@ Sistem Point of Sale modern dibangun dengan Next.js 14 dan stack teknologi terki
 - **Manajemen Produk** - CRUD produk dengan validasi form
 - **Daftar Penjualan** - Riwayat transaksi dengan filter periode, ringkasan penjualan, sorting, dan pagination
 - **Autentikasi** - Login dengan session persistence (Zustand)
-- **Realtime** - Socket.io client siap untuk update live (offline mode jika server tidak tersedia)
 
 ## Memulai
 
@@ -61,22 +60,11 @@ src/
 │   ├── pos/             # Komponen POS
 │   ├── products/        # Komponen produk
 │   ├── layout/          # Layout & navigasi
-│   └── providers/       # React providers
 ├── hooks/               # Custom hooks (Tanstack Query)
 ├── stores/              # Zustand stores
 ├── lib/                 # Utilities, validations, API
 └── types/               # TypeScript types
 ```
-
-## Socket.io (Opsional)
-
-Untuk realtime updates, setup Socket.io server terpisah dan set environment variable:
-
-```env
-NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
-```
-
-Aplikasi tetap berfungsi penuh tanpa Socket server (menampilkan "Offline mode").
 
 ## Scripts
 

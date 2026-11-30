@@ -89,6 +89,7 @@ export function Sidebar() {
     canViewStoreStock,
     canRequestStock,
     canManageStoreStock,
+    canViewStockHistory,
     canViewWarehouse,
     canReviewWarehouseRequests,
     canAccessPos,
@@ -118,8 +119,9 @@ export function Sidebar() {
     if (child.href === "/stock/warehouse/requests") return canReviewWarehouseRequests || canViewWarehouse;
     if (child.href === "/stock/warehouse/recap") return canViewWarehouse;
     if (child.href === "/stock/out") return canAccessStockDamage;
-    if (child.href === "/stock" || child.href === "/stock/recap" || child.href === "/stock/history") {
-      return canManageStoreStock || canViewStoreStock || canViewWarehouse;
+    if (child.href === "/stock/history") return canViewStockHistory;
+    if (child.href === "/stock" || child.href === "/stock/recap") {
+      return canManageStoreStock || canViewWarehouse;
     }
     return true;
   });

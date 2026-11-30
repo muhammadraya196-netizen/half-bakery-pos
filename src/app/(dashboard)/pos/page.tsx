@@ -199,7 +199,7 @@ export default function POSPage() {
           </div>
         </div>
 
-        <div className="flex h-[min(48vh,100%)] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t bg-muted/30 p-3 lg:h-full lg:w-[22rem] lg:border-l lg:border-t-0 xl:w-[24rem]">
+        <div className="flex h-[min(48vh,100%)] min-h-0 w-full shrink-0 flex-col overflow-hidden border-t bg-muted/30 p-2 sm:p-3 lg:h-full lg:w-[23rem] lg:border-l lg:border-t-0 xl:w-[26rem]">
           <CartPanel />
         </div>
       </div>

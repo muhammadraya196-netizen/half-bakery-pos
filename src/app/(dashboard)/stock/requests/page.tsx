@@ -16,6 +16,13 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   useCreateStockRequest,
   usePatchStockRequest,
   useReceiveStockRequest,
@@ -56,6 +63,9 @@ function StockRequestsContent() {
   const [productId, setProductId] = useState(prefillProduct);
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
+  const [receiveTarget, setReceiveTarget] = useState<StockRequest | null>(null);
+  const [receivedQty, setReceivedQty] = useState<Record<string, string>>({});
+  const [receiveNote, setReceiveNote] = useState("");
 
   const { data: storeData } = useStoreStock({ limit: 200, offset: 0 });
   const { data, isLoading, refetch } = useStockRequests({
@@ -77,6 +87,18 @@ function StockRequestsContent() {
     [products, productId]
   );
   const requests = data?.data ?? [];
+
+  const openReceive = (req: StockRequest) => {
+    setReceiveTarget(req);
+    setReceiveNote("");
+    const next: Record<string, string> = {};
+    for (const item of req.items) {
+      next[item.id] = String(
+        item.shippedQuantity ?? item.approvedQuantity ?? item.quantity
+      );
+    }
+    setReceivedQty(next);
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +155,50 @@ function StockRequestsContent() {
     }
   };
 
+  const handleConfirmReceive = async () => {
+    if (!receiveTarget || !canRequestStock) return;
+    const items = receiveTarget.items.map((item) => {
+      const shipped =
+        item.shippedQuantity ?? item.approvedQuantity ?? item.quantity;
+      const qty = Number(receivedQty[item.id] ?? shipped);
+      return { item, shipped, qty };
+    });
+    for (const row of items) {
+      if (!Number.isFinite(row.qty) || row.qty < 0 || row.qty > row.shipped) {
+        toast.error(
+          "Jumlah tidak valid",
+          `${row.item.productName}: 0–${row.shipped}`
+        );
+        return;
+      }
+    }
+    const hasDiff = items.some((row) => row.qty < row.shipped);
+    if (hasDiff && !receiveNote.trim()) {
+      toast.error(
+        "Catatan selisih wajib",
+        "Isi alasan jika jumlah diterima kurang dari yang dikirim."
+      );
+      return;
+    }
+    try {
+      await receiveRequest.mutateAsync({
+        id: receiveTarget.id,
+        items: items.map((row) => ({
+          itemId: row.item.id,
+          receivedQuantity: row.qty,
+        })),
+      });
+      toast.success("Stok diterima", receiveTarget.requestNumber);
+      setReceiveTarget(null);
+      refetch();
+    } catch (err) {
+      toast.error(
+        "Gagal",
+        err instanceof Error ? err.message : "Gagal menerima"
+      );
+    }
+  };
+
   if (!canRequestStock) {
     return (
       <Card>
@@ -178,8 +244,10 @@ function StockRequestsContent() {
               />
               {selected && (
                 <p className="text-xs text-muted-foreground">
-                  Stok gudang: {selected.warehouseStock} {selected.unit} · Stok toko:{" "}
-                  {selected.storeStock}
+                  SKU {selected.sku} · {selected.category}
+                  <br />
+                  Stok gudang: {selected.warehouseStock} {selected.unit} · Stok
+                  toko: {selected.storeStock}
                 </p>
               )}
             </div>
@@ -210,12 +278,14 @@ function StockRequestsContent() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Semua status</SelectItem>
-              <SelectItem value="pending">Menunggu Persetujuan</SelectItem>
-              <SelectItem value="approved">Disetujui</SelectItem>
-              <SelectItem value="rejected">Ditolak</SelectItem>
-              <SelectItem value="processing">Diproses</SelectItem>
+              <SelectItem value="pending">Menunggu (PENDING)</SelectItem>
+              <SelectItem value="approved">Disetujui (APPROVED)</SelectItem>
+              <SelectItem value="awaiting_shipment">Menunggu Kirim</SelectItem>
+              <SelectItem value="shipped">Dikirim (SHIPPED)</SelectItem>
+              <SelectItem value="received">Diterima (RECEIVED)</SelectItem>
+              <SelectItem value="rejected">Ditolak (REJECTED)</SelectItem>
+              <SelectItem value="cancelled">Dibatalkan (CANCELLED)</SelectItem>
               <SelectItem value="completed">Selesai</SelectItem>
-              <SelectItem value="cancelled">Dibatalkan</SelectItem>
             </SelectContent>
           </Select>
         </CardHeader>
@@ -229,7 +299,7 @@ function StockRequestsContent() {
           {requests.map((req) => (
             <div
               key={req.id}
-              className="rounded-xl border border-border/60 bg-cream/20 p-4 space-y-3"
+              className="space-y-3 rounded-xl border border-border/60 bg-cream/20 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -240,12 +310,19 @@ function StockRequestsContent() {
                 </div>
                 <Badge variant={statusVariant(req.status)}>{req.statusLabel}</Badge>
               </div>
-              <ul className="text-sm space-y-1">
+              <ul className="space-y-1 text-sm">
                 {req.items.map((item) => (
                   <li key={item.id}>
                     {item.productName}{" "}
                     <span className="text-muted-foreground">
-                      ({item.sku}) — {item.quantity} {item.unit}
+                      ({item.sku}) — diminta {item.quantity}
+                      {item.shippedQuantity != null
+                        ? ` · dikirim ${item.shippedQuantity}`
+                        : ""}
+                      {item.receivedQuantity != null
+                        ? ` · diterima ${item.receivedQuantity}`
+                        : ""}{" "}
+                      {item.unit}
                     </span>
                   </li>
                 ))}
@@ -267,35 +344,13 @@ function StockRequestsContent() {
                   </Button>
                 )}
                 {req.status === "shipped" && (
-                  <Button
-                    size="sm"
-                    disabled={receiveRequest.isPending}
-                    onClick={async () => {
-                      try {
-                        const items = req.items.map((item) => ({
-                          itemId: item.id,
-                          receivedQuantity:
-                            item.shippedQuantity ??
-                            item.approvedQuantity ??
-                            item.quantity,
-                        }));
-                        await receiveRequest.mutateAsync({ id: req.id, items });
-                        toast.success("Stok diterima", req.requestNumber);
-                        refetch();
-                      } catch (err) {
-                        toast.error(
-                          "Gagal",
-                          err instanceof Error ? err.message : "Gagal menerima"
-                        );
-                      }
-                    }}
-                  >
+                  <Button size="sm" onClick={() => openReceive(req)}>
                     Konfirmasi Penerimaan
                   </Button>
                 )}
                 {(req.status === "awaiting_shipment" ||
                   req.status === "approved") && (
-                  <p className="text-xs text-muted-foreground self-center">
+                  <p className="self-center text-xs text-muted-foreground">
                     Menunggu PIC Gudang mengirim stok
                   </p>
                 )}
@@ -304,6 +359,88 @@ function StockRequestsContent() {
           ))}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={!!receiveTarget}
+        onOpenChange={(open) => !open && setReceiveTarget(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Konfirmasi Penerimaan</DialogTitle>
+          </DialogHeader>
+          {receiveTarget && (
+            <div className="space-y-4">
+              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                <p className="font-mono font-medium">{receiveTarget.requestNumber}</p>
+                <p className="text-xs text-muted-foreground">
+                  Dikirim:{" "}
+                  {receiveTarget.shippedAt
+                    ? formatDate(receiveTarget.shippedAt)
+                    : "—"}
+                  {receiveTarget.shippedByName
+                    ? ` · oleh ${receiveTarget.shippedByName}`
+                    : ""}
+                </p>
+              </div>
+              {receiveTarget.items.map((item) => {
+                const shipped =
+                  item.shippedQuantity ?? item.approvedQuantity ?? item.quantity;
+                const qty = Number(receivedQty[item.id] ?? shipped);
+                const diff = shipped - (Number.isFinite(qty) ? qty : shipped);
+                return (
+                  <div key={item.id} className="space-y-2 rounded-lg border p-3">
+                    <p className="text-sm font-medium">{item.productName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      SKU {item.sku} · Dikirim: {shipped} {item.unit}
+                    </p>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Jumlah diterima *</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={shipped}
+                        value={receivedQty[item.id] ?? String(shipped)}
+                        onChange={(e) =>
+                          setReceivedQty((prev) => ({
+                            ...prev,
+                            [item.id]: e.target.value,
+                          }))
+                        }
+                        className="text-sm"
+                      />
+                      {diff > 0 && (
+                        <p className="text-xs text-amber-700">
+                          Selisih {diff} akan dikembalikan ke stok gudang.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="space-y-1.5">
+                <Label className="text-xs">Catatan penerimaan / selisih</Label>
+                <Input
+                  value={receiveNote}
+                  onChange={(e) => setReceiveNote(e.target.value)}
+                  placeholder="Wajib jika ada selisih"
+                  className="text-sm"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReceiveTarget(null)}>
+              Batal
+            </Button>
+            <Button
+              onClick={handleConfirmReceive}
+              disabled={receiveRequest.isPending}
+            >
+              {receiveRequest.isPending ? "Menyimpan…" : "Konfirmasi Terima"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

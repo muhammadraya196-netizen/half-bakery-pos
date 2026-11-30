@@ -1,7 +1,9 @@
-import { STOCK_API_BASE } from "@/lib/api/stock-api";
+import { API_BASE_URL } from "@/lib/api";
 import { getAuthHeaders } from "@/lib/auth-headers";
 import type { ActorHeaders } from "@/lib/api/inventory-api";
 import type { StoreStockResult, StockRequest, StockRequestResult } from "@/types";
+
+const WAREHOUSE_API_BASE = API_BASE_URL;
 
 export interface WarehouseOverview {
   totalProducts: number;
@@ -66,10 +68,28 @@ function optionalText(value: unknown): string | undefined {
 }
 
 async function request<T>(path: string, init?: RequestInit, actor?: ActorHeaders): Promise<T> {
-  const response = await fetch(`${STOCK_API_BASE}${path}`, {
-    ...init,
-    headers: { ...(init?.headers ?? {}), ...actorHeaders(actor) },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch(`${WAREHOUSE_API_BASE}${path}`, {
+      ...init,
+      headers: { ...(init?.headers ?? {}), ...actorHeaders(actor) },
+      signal: init?.signal ?? controller.signal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    const aborted =
+      error instanceof Error &&
+      (error.name === "AbortError" || /aborted|timeout/i.test(error.message));
+    throw new Error(
+      aborted
+        ? "Koneksi gudang timeout. Pastikan API Go (:8080) berjalan."
+        : "Tidak dapat terhubung ke server gudang. Pastikan API Go (:8080) berjalan."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: "Request failed" }));
     const message =
@@ -133,7 +153,42 @@ export const warehouseApi = {
     if (typeof query.limit === "number") params.set("limit", String(query.limit));
     if (typeof query.offset === "number") params.set("offset", String(query.offset));
     const qs = params.toString();
-    return request<StoreStockResult>(`/api/warehouse/stock${qs ? `?${qs}` : ""}`, undefined, actor);
+    return request<unknown>(
+      `/api/warehouse/stock${qs ? `?${qs}` : ""}`,
+      undefined,
+      actor
+    ).then((payload) => {
+      const raw = asRecord(payload) ?? {};
+      const rows = Array.isArray(raw.data) ? raw.data : [];
+      return {
+        data: rows.map((row) => {
+          const item = asRecord(row) ?? {};
+          const statusRaw = text(item.status);
+          const status =
+            statusRaw === "out" || statusRaw === "low" || statusRaw === "safe"
+              ? statusRaw
+              : "safe";
+          return {
+            productId: text(item.productId),
+            name: text(item.name),
+            category: text(item.category),
+            sku: text(item.sku),
+            storeStock: num(item.storeStock),
+            warehouseStock: num(item.warehouseStock),
+            minStock: num(item.minStock),
+            unit: text(item.unit) || "pcs",
+            status,
+            statusLabel: text(item.statusLabel) || "Tersedia",
+            storeListed: Boolean(item.storeListed),
+            updatedAt: text(item.updatedAt),
+            ...(item.price != null ? { price: num(item.price) } : {}),
+          };
+        }),
+        total: num(raw.total),
+        limit: num(raw.limit),
+        offset: num(raw.offset),
+      };
+    });
   },
 
   movements(

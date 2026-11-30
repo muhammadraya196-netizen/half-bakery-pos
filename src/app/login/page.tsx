@@ -43,8 +43,8 @@ export default function LoginPage() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "admin@halfpos.com",
-      password: "admin123",
+      email: "",
+      password: "",
     },
   });
 
@@ -69,9 +69,12 @@ export default function LoginPage() {
       });
       router.push(getRedirectTarget());
     } catch (err) {
-      setError("root", {
-        message: err instanceof Error ? err.message : "Login gagal",
-      });
+      const raw = err instanceof Error ? err.message : "Login gagal";
+      const hint =
+        /salah|tidak aktif|tidak ditemukan/i.test(raw)
+          ? " Pastikan email/username dan password akun tersebut (bukan password Admin)."
+          : "";
+      setError("root", { message: `${raw}${hint}` });
     }
   };
 
@@ -172,9 +175,19 @@ export default function LoginPage() {
               </form>
 
               <div className="mt-6 rounded-xl bg-accent/50 p-4 text-sm">
-                <p className="font-medium mb-2 text-bakery-dark">Demo Account:</p>
-                <p className="text-muted-foreground">Admin: admin@halfpos.com / admin123</p>
-                <p className="text-muted-foreground">Kasir: kasir@halfpos.com / kasir123</p>
+                <p className="mb-2 font-medium text-bakery-dark">Akun demo:</p>
+                <p className="text-muted-foreground">
+                  Admin: admin@halfpos.com / admin123
+                </p>
+                <p className="text-muted-foreground">
+                  Supervisor: spvuji@halfpos.com / admin123
+                </p>
+                <p className="text-muted-foreground">
+                  PIC Gudang: pic.gudang@halfpos.com / admin123
+                </p>
+                <p className="text-muted-foreground">
+                  Kasir: kasir@halfpos.com / kasir123
+                </p>
               </div>
             </CardContent>
           </Card>

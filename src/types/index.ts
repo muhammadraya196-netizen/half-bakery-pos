@@ -119,6 +119,8 @@ export interface Product {
   promoLabel?: string;
   badge?: "new" | "limited";
   minStock?: number;
+  /** Stok Gudang — tidak dipakai POS; hanya referensi inventory. */
+  warehouseStock?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -303,6 +305,13 @@ export interface StoreStockItem {
   statusLabel: StoreStockStatusLabel | string;
   storeListed: boolean;
   updatedAt: string;
+  /** Harga jual (opsional; dilengkapi dari katalog produk). */
+  price?: number;
+  /** Gambar produk (opsional). */
+  image?: string;
+  /** Akumulasi masuk/keluar dari riwayat (opsional). */
+  totalIn?: number;
+  totalOut?: number;
 }
 
 export interface StoreStockResult {
@@ -469,8 +478,3 @@ export interface StockOverview {
   products: ProductStockInfo[];
 }
 
-export interface SocketEvent {
-  type: "order_created" | "order_updated" | "product_updated" | "stock_alert";
-  payload: unknown;
-  timestamp: string;
-}

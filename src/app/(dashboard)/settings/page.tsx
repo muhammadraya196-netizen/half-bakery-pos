@@ -53,7 +53,6 @@ export default function SettingsPage() {
                 "Tailwind CSS",
                 "Shadcn UI",
                 "Zustand",
-                "Socket.io",
                 "React Hook Form",
                 "Zod",
                 "Tanstack Query",
@@ -81,13 +80,6 @@ export default function SettingsPage() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Mata Uang</span>
               <span>IDR (Rupiah)</span>
-            </div>
-            <Separator />
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Socket URL</span>
-              <span className="font-mono text-xs">
-                {process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3001"}
-              </span>
             </div>
           </CardContent>
         </Card>

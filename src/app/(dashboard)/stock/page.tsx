@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PackageX, ClipboardList, History } from "lucide-react";
+import { PackagePlus, PackageX, ClipboardList, History } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StockSummaryCards } from "@/components/stock/stock-summary";
 import { StockProductTable } from "@/components/stock/stock-product-table";
+import { StockInModal } from "@/components/stock/stock-in-modal";
+import { StockOutModal } from "@/components/stock/stock-out-modal";
 import { useStockOverview } from "@/hooks/use-stock";
+import { usePermissions } from "@/hooks/use-permissions";
 
 const EMPTY_SUMMARY = {
   totalProducts: 0,
@@ -20,6 +23,11 @@ const EMPTY_SUMMARY = {
 };
 
 export default function StockDashboardPage() {
+  const { canManageStoreStock, canAccessStockDamage } = usePermissions();
+  const { data, isLoading, refetch } = useStockOverview();
+  const [inOpen, setInOpen] = useState(false);
+  const [damageOpen, setDamageOpen] = useState(false);
+
   useEffect(() => {
     const prev = document.title;
     document.title = "Dashboard Stok | HALF Bakery POS";
@@ -28,34 +36,41 @@ export default function StockDashboardPage() {
     };
   }, []);
 
-  const { data, isLoading } = useStockOverview();
-
   const summary = data?.summary ?? EMPTY_SUMMARY;
   const products = data?.products ?? [];
 
   return (
     <>
-      <Header title="Dashboard Stok" description="Ringkasan & status stok produk realtime" />
+      <Header
+        title="Dashboard Stok"
+        description="Ringkasan & status stok produk realtime"
+      />
       <div className="space-y-6 p-6">
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
+          {canManageStoreStock && (
+            <Button onClick={() => setInOpen(true)}>
+              <PackagePlus className="mr-1.5 h-4 w-4" />
+              + Tambah Stok
+            </Button>
+          )}
+          {canAccessStockDamage && canManageStoreStock && (
+            <Button variant="outline" onClick={() => setDamageOpen(true)}>
+              <PackageX className="mr-1.5 h-4 w-4" />
+              + Stok Rusak
+            </Button>
+          )}
+          <Button asChild variant="outline">
             <Link href="/stock/store">Stok Toko</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/stock/out">
-              <PackageX className="h-4 w-4 mr-1.5" />
-              Stok Rusak
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
             <Link href="/stock/recap">
-              <ClipboardList className="h-4 w-4 mr-1.5" />
+              <ClipboardList className="mr-1.5 h-4 w-4" />
               Rekap Stok
             </Link>
           </Button>
           <Button asChild variant="ghost">
             <Link href="/stock/history">
-              <History className="h-4 w-4 mr-1.5" />
+              <History className="mr-1.5 h-4 w-4" />
               Riwayat Pergerakan
             </Link>
           </Button>
@@ -72,6 +87,17 @@ export default function StockDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <StockInModal
+        open={inOpen}
+        onOpenChange={setInOpen}
+        onSuccess={() => refetch()}
+      />
+      <StockOutModal
+        open={damageOpen}
+        onOpenChange={setDamageOpen}
+        onSuccess={() => refetch()}
+      />
     </>
   );
 }

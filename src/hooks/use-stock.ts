@@ -82,11 +82,17 @@ export function useStoreStock(query: {
   offset?: number;
 }) {
   const actor = useActor();
+  const hasHydrated = useSessionStore((s) => s.hasHydrated);
+  const token = useSessionStore((s) => s.user?.token);
+  const canFetch =
+    hasHydrated && Boolean(actor?.id && token && actor.id !== "user-1");
   return useQuery<StoreStockResult>({
     queryKey: ["inventory", "store", query, actor?.id],
     queryFn: () => inventoryApi.storeStock(query, actor!),
-    enabled: Boolean(actor),
+    enabled: canFetch,
     placeholderData: keepPreviousData,
+    retry: 1,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -270,6 +276,21 @@ export function useWarehouseDamage() {
       return warehouseApi.damage(payload, actor);
     },
     onSuccess: () => invalidateWarehouse(queryClient),
+  });
+}
+
+export function useVoidStoreMovement() {
+  const queryClient = useQueryClient();
+  const actor = useActor();
+  return useMutation({
+    mutationFn: (payload: { id: string; reason: string }) => {
+      if (!actor) throw new Error("Sesi tidak valid");
+      return inventoryApi.voidStoreMovement(payload.id, payload.reason, actor);
+    },
+    onSuccess: () => {
+      invalidateWarehouse(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["stock"] });
+    },
   });
 }
 
