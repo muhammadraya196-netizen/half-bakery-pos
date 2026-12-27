@@ -13,8 +13,12 @@ import type {
   StockStatus,
 } from "@/types";
 
-/** API Go untuk manajemen stok. */
-export const STOCK_API_BASE = "http://localhost:8080";
+/**
+ * Same-origin ke proxy Next.js → API Go.
+ * Browser tidak memanggil :8080 langsung, sehingga POS, produk, stok,
+ * dan penjualan memakai sumber data operasional yang sama.
+ */
+export const STOCK_API_BASE = "";
 
 export function buildStockQueryString(query: StockQuery): string {
   const params = new URLSearchParams();

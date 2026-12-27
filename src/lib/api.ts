@@ -1,6 +1,6 @@
 /**
  * Base URL API backend.
- * - Kosong / tidak di-set → request relatif ke Next.js (`/api/...`) → Postgres.
+ * - Kosong / tidak di-set → request relatif ke Next.js (`/api/...`) → proxy API Go.
  * - Diisi (mis. http://localhost:8080) → API eksternal.
  */
 export const API_BASE_URL = (

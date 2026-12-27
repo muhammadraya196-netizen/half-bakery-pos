@@ -17,6 +17,15 @@ import {
   canAccessSettings,
   canAccessSalesReport,
   canAccessStockDamage,
+  canSeeSalary,
+  canManageEmployees,
+  canViewEmployees,
+  canAccessHrDashboard,
+  canMonitorAttendance,
+  canReviewLeave,
+  canAccessPayroll,
+  canAccessHrReports,
+  canAccessSelfHr,
 } from "@/lib/rbac";
 
 /** Hook RBAC: hak akses modul berdasarkan role + Access User sesi. */
@@ -46,5 +55,14 @@ export function usePermissions() {
     canAccessSettings: canAccessSettings(role, menuAccess),
     canAccessSalesReport: canAccessSalesReport(role, menuAccess),
     canAccessStockDamage: canAccessStockDamage(role, menuAccess),
+    canSeeSalary: canSeeSalary(role),
+    canManageEmployees: canManageEmployees(role),
+    canViewEmployees: canViewEmployees(role),
+    canAccessHrDashboard: canAccessHrDashboard(role),
+    canMonitorAttendance: canMonitorAttendance(role),
+    canReviewLeave: canReviewLeave(role),
+    canAccessPayroll: canAccessPayroll(role),
+    canAccessHrReports: canAccessHrReports(role),
+    canAccessSelfHr: canAccessSelfHr(role),
   };
 }

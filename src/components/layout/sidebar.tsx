@@ -21,6 +21,12 @@ import {
   PackagePlus,
   Warehouse,
   Inbox,
+  Clock,
+  CalendarDays,
+  FileText,
+  Wallet,
+  ClipboardCheck,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -74,6 +80,24 @@ const userGroup: NavGroup = {
   ],
 };
 
+const hrGroup: NavGroup = {
+  label: "HR & Payroll",
+  icon: UserRound,
+  basePath: "/hr",
+  children: [
+    { href: "/hr-dashboard", label: "Dashboard HR", icon: LayoutDashboard },
+    { href: "/employees", label: "Karyawan", icon: Users },
+    { href: "/my-attendance", label: "Absensi Saya", icon: Clock },
+    { href: "/attendance-monitoring", label: "Monitoring Absensi", icon: ClipboardCheck },
+    { href: "/work-schedules", label: "Jadwal Kerja", icon: CalendarDays },
+    { href: "/leave-requests", label: "Izin & Cuti", icon: FileText },
+    { href: "/attendance-recap", label: "Rekap Absensi", icon: ClipboardList },
+    { href: "/payroll", label: "Payroll", icon: Wallet },
+    { href: "/my-payslips", label: "Slip Gaji Saya", icon: Wallet },
+    { href: "/hr-reports", label: "Laporan HR", icon: FileText },
+  ],
+};
+
 const settingsItem: NavLeaf = {
   href: "/settings",
   label: "Pengaturan",
@@ -98,11 +122,20 @@ export function Sidebar() {
     canAccessDashboard,
     canAccessSettings,
     canAccessStockDamage,
+    canAccessHrDashboard,
+    canViewEmployees,
+    canAccessSelfHr,
+    canMonitorAttendance,
+    canReviewLeave,
+    canAccessPayroll,
+    canAccessHrReports,
   } = usePermissions();
   const stockActive = pathname.startsWith(stockGroup.basePath);
   const userActive = pathname.startsWith(userGroup.basePath);
+  const hrActive = hrGroup.children.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`));
   const [stockOpen, setStockOpen] = useState(stockActive);
   const [userOpen, setUserOpen] = useState(userActive);
+  const [hrOpen, setHrOpen] = useState(hrActive);
 
   const visibleNavItems = navItems.filter((item) => {
     if (item.href === "/dashboard") return canAccessDashboard;
@@ -124,6 +157,19 @@ export function Sidebar() {
       return canManageStoreStock || canViewWarehouse;
     }
     return true;
+  });
+
+  const visibleHrChildren = hrGroup.children.filter((child) => {
+    if (child.href === "/hr-dashboard") return canAccessHrDashboard;
+    if (child.href === "/employees") return canViewEmployees;
+    if (child.href === "/my-attendance" || child.href === "/my-payslips" || child.href === "/leave-requests") {
+      return canAccessSelfHr;
+    }
+    if (child.href === "/attendance-monitoring" || child.href === "/attendance-recap") return canMonitorAttendance;
+    if (child.href === "/work-schedules") return canAccessSelfHr;
+    if (child.href === "/payroll") return canAccessPayroll;
+    if (child.href === "/hr-reports") return canAccessHrReports;
+    return canReviewLeave;
   });
 
   const leafClass = (href: string, exact = false) => {
@@ -256,6 +302,48 @@ export function Sidebar() {
                       key={child.href}
                       href={child.href}
                       className={leafClass(child.href, exact)}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {child.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {visibleHrChildren.length > 0 && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setHrOpen((v) => !v)}
+              aria-expanded={hrOpen}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                hrActive
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              )}
+            >
+              <hrGroup.icon className="h-5 w-5" />
+              <span className="flex-1 text-left">{hrGroup.label}</span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 transition-transform",
+                  hrOpen && "rotate-180"
+                )}
+              />
+            </button>
+            {hrOpen && (
+              <div className="mt-1 space-y-1 pl-4">
+                {visibleHrChildren.map((child) => {
+                  const Icon = child.icon;
+                  return (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      className={leafClass(child.href, child.href === "/employees" || child.href === "/payroll")}
                     >
                       <Icon className="h-4 w-4" />
                       {child.label}

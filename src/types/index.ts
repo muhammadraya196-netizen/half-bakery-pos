@@ -478,3 +478,134 @@ export interface StockOverview {
   products: ProductStockInfo[];
 }
 
+export interface Employee {
+  id: string;
+  userId: string;
+  employeeCode: string;
+  fullName: string;
+  position: string;
+  phone?: string | null;
+  email?: string | null;
+  hireDate: string;
+  employmentStatus: "active" | "inactive";
+  payMethod: "monthly" | "daily" | "hourly";
+  userRole: string;
+  username: string;
+  baseSalary?: number | null;
+  dailyRate?: number | null;
+  hourlyRate?: number | null;
+  shiftId?: string | null;
+  shiftName?: string | null;
+  shiftStartTime?: string | null;
+  shiftEndTime?: string | null;
+  shiftBreakMinutes?: number | null;
+}
+
+export interface UnlinkedUser {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role: string;
+}
+
+export interface WorkShift {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  breakMinutes: number;
+  crossesMidnight: boolean;
+  isActive: boolean;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  employeeCode: string;
+  workDate: string;
+  shiftId?: string | null;
+  shiftName?: string | null;
+  scheduledStart?: string | null;
+  scheduledEnd?: string | null;
+  checkInAt?: string | null;
+  checkOutAt?: string | null;
+  status: string;
+  lateMinutes: number;
+  workMinutes?: number | null;
+  presenceMinutes?: number | null;
+  breakMinutes: number;
+  overtimeMinutes: number;
+  overtimeApproved: boolean;
+}
+
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  requestType: "permit" | "sick" | "leave" | "urgent";
+  startDate: string;
+  endDate: string;
+  reason: string;
+  attachmentUrl?: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewedByName?: string | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PayrollPeriod {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  status: "DRAFT" | "REVIEW" | "APPROVED" | "PAID";
+  generatedAt?: string | null;
+  approvedAt?: string | null;
+  paidAt?: string | null;
+}
+
+export interface PayrollDetail {
+  id: string;
+  periodId: string;
+  employeeId: string;
+  employeeName: string;
+  employeeCode: string;
+  payMethod: string;
+  baseSalary: number;
+  allowances: number;
+  incentives: number;
+  overtimePay: number;
+  deductions: number;
+  grossPay: number;
+  netPay: number;
+  scheduledDays: number;
+  presentDays: number;
+  lateDays: number;
+  leaveDays: number;
+  absentDays: number;
+  workMinutes: number;
+  overtimeMinutes: number;
+  periodStart: string;
+  periodEnd: string;
+  periodStatus: string;
+}
+
+export interface AttendanceRecapRow {
+  employeeId: string;
+  fullName: string;
+  position: string;
+  employeeCode: string;
+  presentDays: number;
+  lateDays: number;
+  permitDays: number;
+  sickDays: number;
+  leaveDays: number;
+  absentDays: number;
+  workMinutes: number;
+  overtimeMinutes: number;
+  startDate: string;
+  endDate: string;
+}
+

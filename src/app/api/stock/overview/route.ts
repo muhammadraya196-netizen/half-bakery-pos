@@ -1,11 +1,12 @@
-import { NextResponse } from "next/server";
-import { getProducts, getStockMovements } from "@/lib/db";
-import { buildStockOverview } from "@/lib/services/stock-service";
+import { forwardAuthHeaders, proxyToGo } from "@/lib/go-api";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const [products, movements] = await Promise.all([getProducts(), getStockMovements()]);
-  const overview = buildStockOverview(products, movements);
-  return NextResponse.json(overview);
+/** Ringkasan stok dari API Go, sama dengan sumber POS. */
+export async function GET(request: Request) {
+  const { search } = new URL(request.url);
+  return proxyToGo(`/api/stock/overview${search}`, {
+    method: "GET",
+    headers: forwardAuthHeaders(request),
+  });
 }

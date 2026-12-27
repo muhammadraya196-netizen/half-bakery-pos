@@ -175,3 +175,44 @@ export function isAdminLike(role?: UserRole): boolean {
   if (!role) return false;
   return ADMIN_ROLES.includes(role);
 }
+
+export function canSeeSalary(role?: UserRole): boolean {
+  return role === "admin" || role === "manager" || role === "finance";
+}
+
+export function canManageEmployees(role?: UserRole): boolean {
+  return role === "admin" || role === "manager";
+}
+
+export function canViewEmployees(role?: UserRole): boolean {
+  return (
+    role === "admin" ||
+    role === "manager" ||
+    role === "supervisor" ||
+    role === "finance"
+  );
+}
+
+export function canAccessHrDashboard(role?: UserRole): boolean {
+  return canViewEmployees(role);
+}
+
+export function canMonitorAttendance(role?: UserRole): boolean {
+  return canViewEmployees(role);
+}
+
+export function canReviewLeave(role?: UserRole): boolean {
+  return role === "admin" || role === "manager" || role === "supervisor";
+}
+
+export function canAccessPayroll(role?: UserRole): boolean {
+  return canSeeSalary(role);
+}
+
+export function canAccessHrReports(role?: UserRole): boolean {
+  return role === "admin" || role === "manager" || role === "finance";
+}
+
+export function canAccessSelfHr(role?: UserRole): boolean {
+  return Boolean(role);
+}

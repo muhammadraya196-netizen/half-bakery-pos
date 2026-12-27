@@ -16,6 +16,16 @@ export const ALL_MENU_KEYS = [
   "stock_report",
   "users",
   "settings",
+  "hr_dashboard",
+  "employees",
+  "my_attendance",
+  "attendance_monitoring",
+  "work_schedules",
+  "leave_requests",
+  "attendance_recap",
+  "payroll",
+  "my_payslips",
+  "hr_reports",
 ] as const;
 
 export type MenuKey = (typeof ALL_MENU_KEYS)[number];
@@ -35,6 +45,16 @@ export const MENU_LABELS: Record<MenuKey, string> = {
   stock_report: "Laporan Stok",
   users: "Management User",
   settings: "Pengaturan Sistem",
+  hr_dashboard: "Dashboard HR",
+  employees: "Karyawan",
+  my_attendance: "Absensi Saya",
+  attendance_monitoring: "Monitoring Absensi",
+  work_schedules: "Jadwal Kerja",
+  leave_requests: "Izin & Cuti",
+  attendance_recap: "Rekap Absensi",
+  payroll: "Payroll",
+  my_payslips: "Slip Gaji Saya",
+  hr_reports: "Laporan HR",
 };
 
 /** Default Access User per role. */
@@ -43,9 +63,37 @@ export function defaultMenuAccess(role: UserRole): MenuKey[] {
     case "admin":
       return [...ALL_MENU_KEYS];
     case "manager":
-      return ["dashboard", "orders", "sales_report", "stock_report", "settings"];
+      return [
+        "dashboard",
+        "orders",
+        "sales_report",
+        "stock_report",
+        "settings",
+        "hr_dashboard",
+        "employees",
+        "my_attendance",
+        "attendance_monitoring",
+        "work_schedules",
+        "leave_requests",
+        "attendance_recap",
+        "payroll",
+        "my_payslips",
+        "hr_reports",
+      ];
     case "finance":
-      return ["orders", "sales_report", "settings"];
+      return [
+        "orders",
+        "sales_report",
+        "settings",
+        "hr_dashboard",
+        "employees",
+        "my_attendance",
+        "attendance_recap",
+        "payroll",
+        "my_payslips",
+        "hr_reports",
+        "leave_requests",
+      ];
     case "supervisor":
       return [
         "dashboard",
@@ -57,6 +105,14 @@ export function defaultMenuAccess(role: UserRole): MenuKey[] {
         "stock_damage",
         "stock_report",
         "settings",
+        "hr_dashboard",
+        "employees",
+        "my_attendance",
+        "attendance_monitoring",
+        "work_schedules",
+        "leave_requests",
+        "attendance_recap",
+        "my_payslips",
       ];
     case "pic_gudang":
       return [
@@ -66,9 +122,21 @@ export function defaultMenuAccess(role: UserRole): MenuKey[] {
         "stock_damage",
         "stock_request",
         "settings",
+        "my_attendance",
+        "leave_requests",
+        "my_payslips",
       ];
     case "cashier":
-      return ["dashboard", "pos", "orders", "products", "stock_store"];
+      return [
+        "dashboard",
+        "pos",
+        "orders",
+        "products",
+        "stock_store",
+        "my_attendance",
+        "leave_requests",
+        "my_payslips",
+      ];
     default:
       return ["dashboard"];
   }

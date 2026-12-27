@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 import { stockApi } from "@/lib/api/stock-api";
+import { getAuthHeaders } from "@/lib/auth-headers";
 import type { Order } from "@/types";
 
 function asOrderList(payload: unknown): Order[] {
@@ -15,7 +15,17 @@ export function useOrders(status?: string) {
   const query = status && status !== "all" ? `?status=${status}` : "";
   return useQuery({
     queryKey: ["orders", status],
-    queryFn: async () => asOrderList(await api.get<unknown>(`/api/orders${query}`)),
+    queryFn: async () => {
+      const response = await fetch(`/api/orders${query}`, {
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: "Request failed" }));
+        throw new Error(error.message || `HTTP ${response.status}`);
+      }
+      return asOrderList(await response.json());
+    },
   });
 }
 

@@ -1,4 +1,5 @@
 import { STOCK_API_BASE } from "@/lib/api/stock-api";
+import { getAuthHeaders } from "@/lib/auth-headers";
 import type { Order, OrderItem, OrderPayment, OrderStatus, PaymentMethod, SalesQuery, SalesResult } from "@/types";
 import { PAYMENT_METHOD_VALUES } from "@/types";
 
@@ -116,7 +117,10 @@ function rowsOf(payload: unknown): unknown[] {
 }
 
 async function getOrders(path: string): Promise<unknown> {
-  const response = await fetch(`${STOCK_API_BASE}${path}`);
+  const response = await fetch(`${STOCK_API_BASE}${path}`, {
+    headers: getAuthHeaders(),
+    cache: "no-store",
+  });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: "Request failed" }));
     const message =
