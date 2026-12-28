@@ -544,7 +544,9 @@ export interface LeaveRequest {
   id: string;
   employeeId: string;
   employeeName: string;
-  requestType: "permit" | "sick" | "leave" | "urgent";
+  requestType: "permit" | "sick" | "leave" | "urgent" | "maternity" | "important" | "other";
+  dayCount?: number;
+  payClass?: string;
   startDate: string;
   endDate: string;
   reason: string;
@@ -572,6 +574,7 @@ export interface PayrollDetail {
   employeeId: string;
   employeeName: string;
   employeeCode: string;
+  position?: string;
   payMethod: string;
   baseSalary: number;
   allowances: number;
@@ -590,6 +593,34 @@ export interface PayrollDetail {
   periodStart: string;
   periodEnd: string;
   periodStatus: string;
+  paymentStatus?: string;
+}
+
+export interface PayrollAccumulation {
+  year: number;
+  month: number;
+  periodLabel: string;
+  calendarStart: string;
+  calendarEnd: string;
+  periodStart: string;
+  periodEnd: string;
+  periodId: string;
+  source: "stored" | "preview";
+  status: string;
+  statusLabel: string;
+  employeeCount: number;
+  totalBaseSalary: number;
+  totalAllowances: number;
+  totalIncentives: number;
+  totalOvertimePay: number;
+  totalDeductions: number;
+  totalGross: number;
+  totalNet: number;
+  totalPaid: number;
+  totalUnpaid: number;
+  policy: Record<string, unknown>;
+  employees: PayrollDetail[];
+  periods: PayrollPeriod[];
 }
 
 export interface AttendanceRecapRow {

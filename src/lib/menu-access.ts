@@ -53,7 +53,7 @@ export const MENU_LABELS: Record<MenuKey, string> = {
   leave_requests: "Izin & Cuti",
   attendance_recap: "Rekap Absensi",
   payroll: "Payroll",
-  my_payslips: "Slip Gaji Saya",
+  my_payslips: "Gaji Saya",
   hr_reports: "Laporan HR",
 };
 

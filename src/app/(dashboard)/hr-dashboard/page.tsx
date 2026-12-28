@@ -12,11 +12,13 @@ import type { AttendanceRecord, LeaveRequest } from "@/types";
 export default function HrDashboardPage() {
   const { canAccessHrDashboard, canSeeSalary } = usePermissions();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [leaveSummary, setLeaveSummary] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!canAccessHrDashboard) return;
     hrApi.dashboard().then(setData).catch((err) => setError(err.message));
+    hrApi.leaveSummary().then(setLeaveSummary).catch(() => setLeaveSummary(null));
   }, [canAccessHrDashboard]);
 
   if (!canAccessHrDashboard) {
@@ -54,6 +56,21 @@ export default function HrDashboardPage() {
             </Card>
           ))}
         </div>
+        {leaveSummary && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {([
+              ["Izin menunggu", leaveSummary.pending],
+              ["Izin disetujui", leaveSummary.approvedPermit],
+              ["Cuti disetujui", leaveSummary.approvedLeave],
+              ["Pengajuan ditolak", leaveSummary.rejected],
+            ] as Array<[string, unknown]>).map(([label, value]) => (
+              <Card key={String(label)}>
+                <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
+                <CardContent className="text-2xl font-semibold">{String(value ?? 0)}</CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
         {canSeeSalary && (
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
@@ -92,6 +109,19 @@ export default function HrDashboardPage() {
             </CardContent>
           </Card>
         </div>
+        {Array.isArray(leaveSummary?.balances) && (
+          <Card>
+            <CardHeader><CardTitle>Saldo cuti karyawan</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {(leaveSummary?.balances as Array<Record<string, unknown>>).map((item) => (
+                <div key={String(item.employeeId)} className="flex justify-between border-b py-2">
+                  <span>{String(item.employeeName)}</span>
+                  <span>sisa {String(item.remaining)} / {String(item.entitlement)} hari</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </>
   );

@@ -70,6 +70,10 @@ export const hrApi = {
     hrFetch("/api/work-schedules", { method: "POST", body: JSON.stringify(body) }),
   leaves: (query = "") =>
     hrFetch<import("@/types").LeaveRequest[]>(`/api/leave-requests${query}`),
+  leaveDayCount: (startDate: string, endDate: string, requestType: string) =>
+    hrFetch<Record<string, unknown>>(
+      `/api/leave-requests/day-count?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&requestType=${encodeURIComponent(requestType)}`
+    ),
   createLeave: (body: unknown) =>
     hrFetch("/api/leave-requests", { method: "POST", body: JSON.stringify(body) }),
   reviewLeave: (id: string, body: unknown) =>
@@ -81,6 +85,20 @@ export const hrApi = {
   savePayrollPolicy: (body: unknown) =>
     hrFetch("/api/payroll/policy", { method: "PATCH", body: JSON.stringify(body) }),
   payroll: () => hrFetch<import("@/types").PayrollPeriod[]>("/api/payroll"),
+  payrollAccumulation: (year: number, month: number) =>
+    hrFetch<import("@/types").PayrollAccumulation>(
+      `/api/payroll/accumulation?year=${year}&month=${month}`
+    ),
+  payrollEmployeeDetail: (employeeId: string, year: number, month: number) =>
+    hrFetch<Record<string, unknown>>(
+      `/api/payroll/employee-detail?employeeId=${encodeURIComponent(employeeId)}&year=${year}&month=${month}`
+    ),
+  leaveSummary: () => hrFetch<Record<string, unknown>>("/api/leave-summary"),
+  requestCorrection: (id: string, body: unknown) =>
+    hrFetch(`/api/attendance/${id}/corrections`, { method: "POST", body: JSON.stringify(body) }),
+  corrections: () => hrFetch<Array<Record<string, unknown>>>("/api/attendance/corrections"),
+  reviewCorrection: (id: string, body: unknown) =>
+    hrFetch(`/api/attendance/corrections/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   generatePayroll: (body: unknown) =>
     hrFetch<import("@/types").PayrollPeriod>("/api/payroll/generate", {
       method: "POST",
@@ -110,6 +128,16 @@ export function todayMakassar(): string {
 export function monthRangeMakassar(): { start: string; end: string } {
   const today = todayMakassar();
   return { start: `${today.slice(0, 8)}01`, end: today };
+}
+
+export function currentPayrollMonthMakassar(): { year: number; month: number } {
+  const today = todayMakassar();
+  return { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) };
+}
+
+export function monthEndDate(year: number, month: number): string {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${year}-${String(month).padStart(2, "0")}-${String(last).padStart(2, "0")}`;
 }
 
 export function formatShiftClock(value?: string | null): string {

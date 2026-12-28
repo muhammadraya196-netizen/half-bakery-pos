@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import type { PayrollDetail, PayrollPeriod } from "@/types";
 
 export default function PayrollDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { canAccessPayroll } = usePermissions();
   const [period, setPeriod] = useState<PayrollPeriod | null>(null);
   const [details, setDetails] = useState<PayrollDetail[]>([]);
@@ -69,8 +70,8 @@ export default function PayrollDetailPage() {
             }}>Tandai dibayar</Button>
           )}
           <Button variant="outline" onClick={() => downloadCsv(`payroll-${params.id}.csv`, [
-            ["Kode", "Nama", "Gaji", "Tunjangan", "Lembur", "Potongan", "Bersih"],
-            ...details.map((row) => [row.employeeCode, row.employeeName, String(row.baseSalary), String(row.allowances), String(row.overtimePay), String(row.deductions), String(row.netPay)]),
+            ["Kode", "Nama", "Jabatan", "Gaji", "Tunjangan", "Lembur", "Potongan", "Bersih"],
+            ...details.map((row) => [row.employeeCode, row.employeeName, row.position || "-", String(row.baseSalary), String(row.allowances), String(row.overtimePay), String(row.deductions), String(row.netPay)]),
           ])}>Export CSV</Button>
         </div>
         <Card>
@@ -79,8 +80,10 @@ export default function PayrollDetailPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nama</TableHead>
+                  <TableHead>Jabatan</TableHead>
                   <TableHead>Hadir</TableHead>
                   <TableHead>Gaji</TableHead>
+                  <TableHead>Tunjangan</TableHead>
                   <TableHead>Lembur</TableHead>
                   <TableHead>Potongan</TableHead>
                   <TableHead>Bersih</TableHead>
@@ -88,10 +91,21 @@ export default function PayrollDetailPage() {
               </TableHeader>
               <TableBody>
                 {details.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>{row.employeeName}</TableCell>
+                  <TableRow
+                    key={row.id}
+                    className="cursor-pointer"
+                    onClick={() => {
+                      const start = period?.periodStart || row.periodStart;
+                      const year = start.slice(0, 4);
+                      const month = String(Number(start.slice(5, 7)));
+                      router.push(`/payroll/karyawan/${row.employeeId}?year=${year}&month=${month}`);
+                    }}
+                  >
+                    <TableCell className="font-medium">{row.employeeName}</TableCell>
+                    <TableCell>{row.position || "-"}</TableCell>
                     <TableCell>{row.presentDays}</TableCell>
                     <TableCell>{formatCurrency(row.baseSalary)}</TableCell>
+                    <TableCell>{formatCurrency(row.allowances + row.incentives)}</TableCell>
                     <TableCell>{formatCurrency(row.overtimePay)}</TableCell>
                     <TableCell>{formatCurrency(row.deductions)}</TableCell>
                     <TableCell>{formatCurrency(row.netPay)}</TableCell>

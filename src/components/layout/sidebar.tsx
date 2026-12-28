@@ -92,8 +92,8 @@ const hrGroup: NavGroup = {
     { href: "/work-schedules", label: "Jadwal Kerja", icon: CalendarDays },
     { href: "/leave-requests", label: "Izin & Cuti", icon: FileText },
     { href: "/attendance-recap", label: "Rekap Absensi", icon: ClipboardList },
-    { href: "/payroll", label: "Payroll", icon: Wallet },
-    { href: "/my-payslips", label: "Slip Gaji Saya", icon: Wallet },
+    { href: "/payroll", label: "Penggajian", icon: Wallet },
+    { href: "/payroll/saya", label: "Gaji Saya", icon: Wallet },
     { href: "/hr-reports", label: "Laporan HR", icon: FileText },
   ],
 };
@@ -162,7 +162,7 @@ export function Sidebar() {
   const visibleHrChildren = hrGroup.children.filter((child) => {
     if (child.href === "/hr-dashboard") return canAccessHrDashboard;
     if (child.href === "/employees") return canViewEmployees;
-    if (child.href === "/my-attendance" || child.href === "/my-payslips" || child.href === "/leave-requests") {
+    if (child.href === "/my-attendance" || child.href === "/payroll/saya" || child.href === "/leave-requests") {
       return canAccessSelfHr;
     }
     if (child.href === "/attendance-monitoring" || child.href === "/attendance-recap") return canMonitorAttendance;

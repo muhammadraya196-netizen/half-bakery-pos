@@ -13,6 +13,7 @@ async function handle(request: Request, ctx: Ctx) {
     method,
     headers: forwardAuthHeaders(request),
     body: hasBody ? await request.arrayBuffer() : undefined,
+    timeoutMs: 30000,
   });
 }
 
